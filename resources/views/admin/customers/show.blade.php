@@ -1,117 +1,84 @@
-<x-admin-layout title="Detail Pelanggan {{ $customer->user->name }} - Vintage Blade" header="Detail & Riwayat Pelanggan">
-    <div class="space-y-6">
-        <a href="{{ route('admin.customers.index') }}" class="inline-flex items-center gap-2 text-xs font-semibold text-slate-500 hover:text-steel-600 transition-colors">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
-            Kembali ke Daftar Pelanggan
-        </a>
+<x-admin-layout title="Detail Pelanggan">
 
-        <!-- Customer Summary Header Card -->
-        <div class="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
-                <div class="flex items-center gap-4">
-                    <div class="w-16 h-16 rounded-2xl bg-steel-50 text-steel-700 border border-steel-200 flex items-center justify-center font-bold text-2xl uppercase">
-                        {{ substr($customer->user->name, 0, 1) }}
-                    </div>
-                    <div>
-                        <h2 class="font-serif-vintage text-2xl font-bold text-slate-900">{{ $customer->user->name }}</h2>
-                        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500 mt-1">
-                            <span>📧 {{ $customer->user->email }}</span>
-                            <span>•</span>
-                            <span>📱 WhatsApp: <strong class="text-slate-800">{{ $customer->phone ?? 'Belum ada nomor' }}</strong></span>
-                            <span>•</span>
-                            <span>Bergabung: {{ $customer->created_at->format('d M Y') }}</span>
-                        </div>
-                    </div>
-                </div>
+<a href="{{ route('admin.customers.index') }}" class="text-sm text-warmgray-600 hover:text-primary mb-4 inline-block">&larr; Kembali ke daftar pelanggan</a>
 
-                <!-- Loyalty Status Pill -->
-                <div>
-                    @if($customer->is_eligible_for_discount)
-                        <div class="p-3 rounded-2xl bg-steel-50 border border-steel-200 text-center">
-                            <span class="text-[10px] text-steel-600 uppercase font-bold tracking-wider block">Status Reward</span>
-                            <span class="font-bold text-sm text-steel-800">Eligible Diskon {{ $loyaltySetting->discount_percentage }}%</span>
-                        </div>
-                    @else
-                        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-center">
-                            <span class="text-[10px] text-slate-400 uppercase font-semibold block">Total Kunjungan</span>
-                            <span class="font-bold text-sm text-slate-800">{{ $customer->visit_count }} Kunjungan</span>
-                        </div>
-                    @endif
-                </div>
-            </div>
+{{-- Info pelanggan + loyalitas --}}
+<div class="card p-6 mb-6">
+    <div class="flex flex-col sm:flex-row sm:items-center gap-4 mb-5">
+        <div class="w-14 h-14 rounded-full bg-primary/10 text-primary font-bold text-lg flex items-center justify-center flex-shrink-0">
+            {{ substr($customer->user->name, 0, 1) }}
         </div>
-
-        <!-- Bookings History Table -->
-        <div class="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm">
-            <div class="p-6 border-b border-slate-200 flex items-center justify-between">
-                <div>
-                    <h3 class="font-serif-vintage text-base font-bold text-slate-900">Riwayat Booking Pelanggan Ini</h3>
-                    <p class="text-xs text-slate-500">Total riwayat: {{ $customer->bookings->count() }} booking</p>
-                </div>
-            </div>
-
-            @if($customer->bookings->isEmpty())
-                <div class="p-12 text-center text-xs text-slate-400">
-                    Pelanggan ini belum memiliki riwayat reservasi pangkas rambut.
-                </div>
+        <div class="flex-1">
+            <h1 class="text-lg font-bold text-primary">{{ $customer->user->name }}</h1>
+            <p class="text-sm text-warmgray-600">{{ $customer->user->email }} &middot; {{ $customer->no_hp ?? 'No. HP belum diisi' }}</p>
+        </div>
+        @php $eligible = $customer->isEligibleDiskon(); @endphp
+        <div class="flex-shrink-0">
+            @if($eligible)
+                <span class="badge-selesai text-xs">Eligible Diskon {{ $setting->persen_diskon }}%</span>
             @else
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm text-slate-600">
-                        <thead class="bg-slate-50 text-xs text-slate-500 uppercase tracking-wider border-b border-slate-200">
-                            <tr>
-                                <th class="py-4 px-6">Kode Booking</th>
-                                <th class="py-4 px-6">Layanan</th>
-                                <th class="py-4 px-6">Kapster</th>
-                                <th class="py-4 px-6">Jadwal Cukur</th>
-                                <th class="py-4 px-6">Total Harga</th>
-                                <th class="py-4 px-6">Diskon</th>
-                                <th class="py-4 px-6">Status</th>
-                                <th class="py-4 px-6 text-right">Detail</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100">
-                            @foreach($customer->bookings as $b)
-                                <tr class="hover:bg-steel-50/40 transition-colors">
-                                    <td class="py-4 px-6 font-mono text-xs font-bold text-steel-600">
-                                        {{ $b->booking_code }}
-                                    </td>
-                                    <td class="py-4 px-6 font-semibold text-slate-900">
-                                        {{ $b->layanan->name }}
-                                    </td>
-                                    <td class="py-4 px-6 text-xs text-slate-600">
-                                        {{ $b->kapster->name ?? 'Siapa Saja' }}
-                                    </td>
-                                    <td class="py-4 px-6 text-xs text-slate-600">
-                                        {{ $b->booking_date->isoFormat('D MMM Y') }} ({{ substr($b->booking_time, 0, 5) }} WIB)
-                                    </td>
-                                    <td class="py-4 px-6 font-bold text-slate-900">
-                                        {{ $b->formatted_total_price }}
-                                    </td>
-                                    <td class="py-4 px-6 text-xs">
-                                        @if($b->discount_applied)
-                                            <span class="text-emerald-600 font-semibold">
-                                                - Rp {{ number_format($b->discount_amount, 0, ',', '.') }}
-                                            </span>
-                                        @else
-                                            <span class="text-slate-400">-</span>
-                                        @endif
-                                    </td>
-                                    <td class="py-4 px-6">
-                                        <span class="inline-flex px-2.5 py-1 rounded-full text-[11px] font-semibold {{ $b->status_badge_class }}">
-                                            {{ $b->status }}
-                                        </span>
-                                    </td>
-                                    <td class="py-4 px-6 text-right">
-                                        <a href="{{ route('admin.bookings.show', $b) }}" class="text-xs text-steel-600 hover:underline font-semibold">
-                                            Buka &rarr;
-                                        </a>
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
+                <span class="badge-menunggu text-xs">Belum Eligible Diskon</span>
             @endif
         </div>
     </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-warmgray-100">
+        <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-warmgray-500">Total Kunjungan</p>
+            <p class="text-xl font-bold text-primary mt-0.5">{{ $customer->total_kunjungan }}</p>
+        </div>
+        <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-warmgray-500">Progres Menuju Diskon</p>
+            <p class="text-xl font-bold text-primary mt-0.5">{{ $customer->progres_kunjungan }} <span class="text-sm text-warmgray-500">/ {{ $setting->kelipatan_kunjungan }}</span></p>
+        </div>
+        <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-warmgray-500">Aturan Loyalitas</p>
+            <p class="text-sm text-warmgray-700 mt-1.5">Diskon {{ $setting->persen_diskon }}% setiap {{ $setting->kelipatan_kunjungan }} kunjungan</p>
+        </div>
+    </div>
+</div>
+
+{{-- Riwayat reservasi --}}
+<div class="card p-5">
+    <h2 class="text-sm font-semibold text-primary mb-4">Riwayat Reservasi ({{ $customer->bookings->count() }})</h2>
+
+    @if($customer->bookings->isEmpty())
+        <p class="text-sm text-warmgray-500 py-6 text-center">Pelanggan ini belum memiliki reservasi.</p>
+    @else
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-left text-[11px] uppercase tracking-wider text-warmgray-500 border-b border-warmgray-200">
+                        <th class="py-2 pr-3 font-semibold">Tanggal</th>
+                        <th class="py-2 pr-3 font-semibold">Jam</th>
+                        <th class="py-2 pr-3 font-semibold hidden md:table-cell">Layanan</th>
+                        <th class="py-2 pr-3 font-semibold hidden lg:table-cell">Kapster</th>
+                        <th class="py-2 pr-3 font-semibold">Status</th>
+                        <th class="py-2 pr-3 font-semibold">Harga</th>
+                        <th class="py-2 font-semibold text-right">Detail</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($customer->bookings as $b)
+                        <tr class="border-b border-warmgray-100 last:border-0">
+                            <td class="py-3 pr-3 font-medium text-primary whitespace-nowrap">{{ $b->tanggal->format('d/m/Y') }}</td>
+                            <td class="py-3 pr-3 text-warmgray-700 whitespace-nowrap">{{ substr($b->jam_mulai, 0, 5) }}</td>
+                            <td class="py-3 pr-3 text-warmgray-700 hidden md:table-cell">{{ $b->layanan->nama }}</td>
+                            <td class="py-3 pr-3 text-warmgray-700 hidden lg:table-cell">{{ $b->kapster->nama }}</td>
+                            <td class="py-3 pr-3"><span class="{{ $b->badge_class }}">{{ $b->label_status }}</span></td>
+                            <td class="py-3 pr-3 font-semibold text-primary whitespace-nowrap">
+                                {{ $b->harga_akhir_format }}
+                                @if($b->pakai_diskon)<span class="block text-[10px] text-green-700">pakai diskon</span>@endif
+                            </td>
+                            <td class="py-3 text-right">
+                                <a href="{{ route('admin.bookings.show', $b) }}" class="text-xs font-semibold text-accent hover:text-accent-hover">Lihat &rarr;</a>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
+</div>
+
 </x-admin-layout>

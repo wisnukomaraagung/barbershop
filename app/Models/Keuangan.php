@@ -11,20 +11,20 @@ class Keuangan extends Model
     use HasFactory;
 
     protected $fillable = [
+        'tanggal',
+        'tipe',       // pemasukan | pengeluaran
+        'kategori',
+        'keterangan',
+        'jumlah',
+        'sumber',     // reservasi | manual
         'booking_id',
-        'type',
-        'category',
-        'amount',
-        'transaction_date',
-        'description',
-        'created_by',
     ];
 
     protected function casts(): array
     {
         return [
-            'amount' => 'decimal:2',
-            'transaction_date' => 'date',
+            'tanggal' => 'date',
+            'jumlah' => 'integer',
         ];
     }
 
@@ -33,13 +33,13 @@ class Keuangan extends Model
         return $this->belongsTo(Booking::class);
     }
 
-    public function creator(): BelongsTo
+    public function isOtomatis(): bool
     {
-        return $this->belongsTo(User::class, 'created_by');
+        return $this->sumber === 'reservasi';
     }
 
-    public function getFormattedAmountAttribute(): string
+    public function getJumlahFormatAttribute(): string
     {
-        return 'Rp '.number_format($this->amount, 0, ',', '.');
+        return 'Rp '.number_format($this->jumlah, 0, ',', '.');
     }
 }

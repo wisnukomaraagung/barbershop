@@ -3,31 +3,44 @@
 namespace App\Exports;
 
 use App\Models\Keuangan;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
+use Maatwebsite\Excel\Concerns\WithStyles;
+use Maatwebsite\Excel\Concerns\WithTitle;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class KeuanganExport implements FromCollection, WithHeadings, WithMapping
+class KeuanganExport implements FromCollection, WithHeadings, WithMapping, WithStyles, WithTitle
 {
     public function __construct(
-        protected ?string $startDate = null,
-        protected ?string $endDate = null,
-        protected ?string $type = null
+        protected ?string $mulai = null,
+        protected ?string $selesai = null,
+        protected ?string $tipe = null,
+        protected ?string $kategori = null
     ) {}
+
+    public function title(): string
+    {
+        return 'Laporan Keuangan';
+    }
 
     public function collection(): Collection
     {
-        $query = Keuangan::query()->with(['booking', 'creator'])->orderBy('transaction_date', 'desc');
+        $query = Keuangan::with('booking')->orderBy('tanggal')->orderBy('id');
 
-        if ($this->startDate) {
-            $query->whereDate('transaction_date', '>=', $this->startDate);
+        if ($this->mulai) {
+            $query->whereDate('tanggal', '>=', $this->mulai);
         }
-        if ($this->endDate) {
-            $query->whereDate('transaction_date', '<=', $this->endDate);
+        if ($this->selesai) {
+            $query->whereDate('tanggal', '<=', $this->selesai);
         }
-        if ($this->type && in_array($this->type, ['pemasukan', 'pengeluaran'])) {
-            $query->where('type', $this->type);
+        if ($this->tipe && in_array($this->tipe, ['pemasukan', 'pengeluaran'])) {
+            $query->where('tipe', $this->tipe);
+        }
+        if ($this->kategori) {
+            $query->where('kategori', $this->kategori);
         }
 
         return $query->get();
@@ -35,29 +48,30 @@ class KeuanganExport implements FromCollection, WithHeadings, WithMapping
 
     public function headings(): array
     {
-        return [
-            'ID',
-            'Tanggal',
-            'Tipe',
-            'Kategori',
-            'Jumlah (IDR)',
-            'Keterangan',
-            'Kode Booking Terkait',
-            'Dicatat Oleh',
-        ];
+        return ['No', 'Tanggal', 'Tipe', 'Kategori', 'Keterangan', 'Jumlah (Rp)', 'Sumber', 'Booking ID'];
     }
 
     public function map($row): array
     {
+        static $no = 0;
+        $no++;
+
         return [
-            $row->id,
-            $row->transaction_date ? $row->transaction_date->format('d/m/Y') : '-',
-            ucfirst($row->type),
-            $row->category,
-            $row->amount,
-            $row->description ?? '-',
-            $row->booking?->booking_code ?? '-',
-            $row->creator?->name ?? 'Sistem',
+            $no,
+            $row->tanggal instanceof Carbon ? $row->tanggal->format('d/m/Y') : $row->tanggal,
+            ucfirst($row->tipe),
+            $row->kategori,
+            $row->keterangan ?? '-',
+            $row->jumlah,
+            ucfirst($row->sumber),
+            $row->booking_id ?? '-',
+        ];
+    }
+
+    public function styles(Worksheet $sheet): array
+    {
+        return [
+            1 => ['font' => ['bold' => true]],
         ];
     }
 }

@@ -4,35 +4,55 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 class LoyaltySetting extends Model
 {
     use HasFactory;
 
+    private const CACHE_KEY = 'loyalty_setting.attributes';
+
     protected $fillable = [
-        'visit_interval',
-        'discount_percentage',
-        'is_active',
+        'kelipatan_kunjungan',
+        'persen_diskon',
     ];
 
     protected function casts(): array
     {
         return [
-            'visit_interval' => 'integer',
-            'discount_percentage' => 'decimal:2',
-            'is_active' => 'boolean',
+            'kelipatan_kunjungan' => 'integer',
+            'persen_diskon' => 'integer',
         ];
     }
 
-    public static function current(): self
+    protected static function booted(): void
     {
-        return static::query()->firstOrCreate(
-            ['is_active' => true],
-            [
-                'visit_interval' => 5,
-                'discount_percentage' => 20.00,
-                'is_active' => true,
-            ]
-        );
+        static::saved(fn () => Cache::forget(self::CACHE_KEY));
+        static::deleted(fn () => Cache::forget(self::CACHE_KEY));
+    }
+
+    /**
+     * Ambil satu-satunya setting loyalty dengan cache array (aman untuk unserialize).
+     */
+    public static function getSetting(): self
+    {
+        $cached = Cache::get(self::CACHE_KEY);
+
+        if (is_array($cached) && isset($cached['id'], $cached['kelipatan_kunjungan'], $cached['persen_diskon'])) {
+            $setting = new self;
+            $setting->setRawAttributes($cached, true);
+            $setting->exists = true;
+
+            return $setting;
+        }
+
+        $setting = static::firstOrCreate([], [
+            'kelipatan_kunjungan' => config('barbershop.loyalty_default_interval', 5),
+            'persen_diskon' => config('barbershop.loyalty_default_persen', 20),
+        ]);
+
+        Cache::put(self::CACHE_KEY, $setting->getAttributes(), 300);
+
+        return $setting;
     }
 }

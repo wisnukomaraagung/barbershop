@@ -19,15 +19,15 @@ class BookingController extends Controller
     public function index(Request $request): View
     {
         $query = Booking::with(['customer.user', 'kapster', 'layanan'])
-            ->orderBy('booking_date', 'desc')
-            ->orderBy('booking_time', 'desc');
+            ->orderByDesc('tanggal')
+            ->orderByDesc('jam_mulai');
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
 
-        if ($request->filled('date')) {
-            $query->whereDate('booking_date', $request->date);
+        if ($request->filled('tanggal')) {
+            $query->whereDate('tanggal', $request->tanggal);
         }
 
         if ($request->filled('kapster_id')) {
@@ -35,20 +35,29 @@ class BookingController extends Controller
         }
 
         if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('booking_code', 'ilike', "%{$search}%")
-                    ->orWhereHas('customer.user', function ($sub) use ($search) {
-                        $sub->where('name', 'ilike', "%{$search}%")
-                            ->orWhere('email', 'ilike', "%{$search}%");
-                    });
+            $cari = strtolower(trim($request->search));
+
+            // Pencarian berdasarkan kode booking, nama pelanggan, atau no HP
+            $query->where(function ($q) use ($cari) {
+                $q->whereRaw('lower(kode_booking) like ?', ["%{$cari}%"])
+                    ->orWhereHas('customer.user', fn ($u) => $u
+                        ->whereRaw('lower(name) like ?', ["%{$cari}%"])
+                        ->orWhereRaw('lower(email) like ?', ["%{$cari}%"])
+                    )
+                    ->orWhereHas('customer', fn ($c) => $c
+                        ->whereRaw('lower(no_hp) like ?', ["%{$cari}%"])
+                    );
             });
         }
 
         $bookings = $query->paginate(15)->withQueryString();
-        $kapsters = Kapster::where('is_active', true)->get();
-
-        $statuses = ['Menunggu Konfirmasi', 'Terkonfirmasi', 'Selesai', 'Dibatalkan'];
+        $kapsters = Kapster::where('aktif', true)->get();
+        $statuses = [
+            'menunggu_konfirmasi' => 'Menunggu Konfirmasi',
+            'terkonfirmasi' => 'Terkonfirmasi',
+            'selesai' => 'Selesai',
+            'dibatalkan' => 'Dibatalkan',
+        ];
 
         return view('admin.bookings.index', compact('bookings', 'kapsters', 'statuses'));
     }
@@ -63,20 +72,35 @@ class BookingController extends Controller
     public function updateStatus(Request $request, Booking $booking): RedirectResponse
     {
         $request->validate([
-            'status' => ['required', 'in:Menunggu Konfirmasi,Terkonfirmasi,Selesai,Dibatalkan'],
+            'aksi' => ['required', 'in:konfirmasi,selesai,batalkan'],
         ]);
 
-        $newStatus = $request->status;
+        $allowed = match ($request->aksi) {
+            'konfirmasi' => $booking->status === 'menunggu_konfirmasi',
+            'selesai' => $booking->status === 'terkonfirmasi',
+            'batalkan' => in_array($booking->status, ['menunggu_konfirmasi', 'terkonfirmasi'], true),
+        };
 
-        if ($newStatus === 'Selesai') {
-            $this->bookingService->markAsCompleted($booking, (int) auth()->id());
-
-            return back()->with('success', "Booking {$booking->booking_code} berhasil diselesaikan. Pemasukan Rp ".number_format($booking->total_price, 0, ',', '.').' dan poin loyalty customer otomatis tercatat!');
+        if (! $allowed) {
+            return back()->with('error', 'Aksi tidak sesuai dengan status booking saat ini.');
         }
 
-        $booking->status = $newStatus;
-        $booking->save();
+        try {
+            match ($request->aksi) {
+                'konfirmasi' => $this->bookingService->konfirmasi($booking),
+                'selesai' => $this->bookingService->tandaiSelesai($booking),
+                'batalkan' => $this->bookingService->batalkan($booking),
+            };
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
-        return back()->with('success', "Status booking {$booking->booking_code} berhasil diubah menjadi: {$newStatus}.");
+        $pesan = match ($request->aksi) {
+            'konfirmasi' => "Booking {$booking->kode_booking} berhasil dikonfirmasi.",
+            'selesai' => "Booking {$booking->kode_booking} ditandai Selesai. Pemasukan Rp ".number_format($booking->harga_akhir, 0, ',', '.').' otomatis tercatat.',
+            'batalkan' => "Booking {$booking->kode_booking} berhasil dibatalkan.",
+        };
+
+        return back()->with('success', $pesan);
     }
 }

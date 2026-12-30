@@ -1,59 +1,50 @@
-<x-customer-layout title="Daftar Layanan & Harga - Vintage Blade Barbershop">
-    <div class="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <!-- Page Header -->
-        <div class="text-center max-w-3xl mx-auto mb-16 space-y-4">
-            <span class="text-xs font-bold uppercase tracking-widest text-steel-600">Pricelist Lengkap</span>
-            <h1 class="font-serif-vintage text-4xl sm:text-5xl font-bold text-slate-900">Layanan & Harga</h1>
-            <p class="text-slate-600 text-base leading-relaxed">
-                Pilih paket grooming terbaik untuk menyegarkan penampilan Anda. Seluruh harga sudah termasuk konsultasi gaya rambut, pencucian rambut, dan styling pomade.
+<x-customer-layout title="Daftar Layanan & Harga">
+
+<section class="py-12 sm:py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-10">
+            <span class="text-xs font-bold uppercase tracking-widest text-accent">Layanan Kami</span>
+            <h1 class="mt-2 text-2xl sm:text-3xl font-bold text-primary">Daftar Layanan & Harga</h1>
+            <p class="text-sm text-warmgray-600 mt-2 max-w-xl mx-auto">
+                Semua harga dalam Rupiah. Pilih layanan lalu booking jadwal Anda secara online.
             </p>
         </div>
 
-        <!-- Services Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            @foreach($layanans as $layanan)
-                <div class="rounded-3xl bg-white border border-slate-200 hover:border-steel-400 p-8 flex flex-col justify-between transition-all duration-300 shadow-sm hover:shadow-xl hover:shadow-steel-900/5 group">
-                    <div class="space-y-4">
-                        <div class="flex items-start justify-between gap-4">
-                            <h2 class="font-serif-vintage text-xl font-bold text-slate-900 group-hover:text-steel-600 transition-colors">
-                                {{ $layanan->name }}
-                            </h2>
-                            <span class="px-3 py-1 text-xs font-medium rounded-full bg-steel-50 text-steel-700 border border-steel-200 flex-shrink-0">
-                                ⏱ {{ $layanan->duration_minutes }} mnt
+        @if($layanans->isEmpty())
+            <div class="card p-10 text-center text-warmgray-600 text-sm">
+                Belum ada layanan yang tersedia saat ini.
+            </div>
+        @else
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                @foreach($layanans as $layanan)
+                    <div class="card p-5 flex flex-col hover:shadow-md transition-shadow">
+                        <div class="flex justify-between items-start gap-3 mb-3">
+                            <h3 class="font-bold text-primary text-base">{{ $layanan->nama }}</h3>
+                            <span class="text-xs bg-warmgray-100 text-warmgray-600 px-2 py-1 rounded-full whitespace-nowrap flex items-center gap-1">
+                                <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                {{ $layanan->durasi_menit }} mnt
                             </span>
                         </div>
-
-                        <p class="text-sm text-slate-600 leading-relaxed min-h-[60px]">
-                            {{ $layanan->description ?? 'Layanan perawatan rambut dan grooming pria dengan produk premium dan kapster profesional.' }}
-                        </p>
-                    </div>
-
-                    <div class="pt-6 mt-6 border-t border-slate-100 flex items-center justify-between">
-                        <div>
-                            <span class="text-[11px] text-slate-400 block uppercase font-medium">Investasi Penampilan</span>
-                            <span class="text-2xl font-bold text-steel-600">{{ $layanan->formatted_price }}</span>
+                        <p class="text-sm text-warmgray-600 leading-relaxed mb-4 flex-1">{{ $layanan->deskripsi ?? 'Layanan barbershop profesional.' }}</p>
+                        <div class="pt-3 border-t border-warmgray-100 flex items-center justify-between">
+                            <span class="text-lg font-bold text-accent">{{ $layanan->harga_format }}</span>
+                            <a href="{{ route('customer.booking.create', ['layanan_id' => $layanan->id]) }}"
+                               class="px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-dark text-white text-xs font-semibold transition-colors">
+                                Booking Layanan Ini
+                            </a>
                         </div>
-
-                        <a href="{{ route('customer.booking.create', ['layanan_id' => $layanan->id]) }}" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-steel-500 hover:bg-steel-600 text-white transition-all flex items-center gap-1.5 shadow-md shadow-steel-500/20 hover:scale-105 active:scale-95">
-                            Booking Ini
-                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
-                        </a>
                     </div>
-                </div>
-            @endforeach
-        </div>
-
-        <!-- Banner Loyalty Reminder -->
-        <div class="mt-16 p-8 rounded-3xl bg-gradient-to-r from-steel-600 to-steel-700 text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl shadow-steel-900/10">
-            <div class="space-y-2 text-center md:text-left">
-                <h3 class="font-serif-vintage text-xl font-bold text-white">Ingin Potongan Harga Tambahan?</h3>
-                <p class="text-sm text-steel-100 max-w-xl">
-                    Kumpulkan kunjungan cukur rambut Anda. Sistem kami secara otomatis memberikan diskon pada kelipatan kunjungan Anda!
-                </p>
+                @endforeach
             </div>
-            <a href="{{ route('customer.booking.create') }}" class="px-6 py-3 rounded-xl bg-white hover:bg-steel-50 text-steel-700 font-bold text-sm flex-shrink-0 transition-colors shadow-md">
-                Mulai Reservasi
+        @endif
+
+        <div class="text-center mt-10">
+            <a href="{{ route('customer.booking.create') }}"
+               class="inline-block px-8 py-3.5 rounded-xl bg-accent hover:bg-accent-hover text-white font-bold transition-colors">
+                Booking Sekarang
             </a>
         </div>
     </div>
+</section>
+
 </x-customer-layout>

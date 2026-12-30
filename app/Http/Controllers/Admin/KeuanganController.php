@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Keuangan;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -14,140 +15,129 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class KeuanganController extends Controller
 {
+    // Kategori yang tersedia
+    private array $kategoriPemasukan = ['Layanan', 'Penjualan Produk', 'Lainnya'];
+
+    private array $kategoriPengeluaran = ['Peralatan', 'Bahan & Produk', 'Sewa Tempat', 'Operasional', 'Lainnya'];
+
+    private function applyFilters(Builder $query, ?string $mulai, ?string $selesai, ?string $tipe, ?string $kategori): Builder
+    {
+        return $query
+            ->when($mulai, fn (Builder $q) => $q->whereDate('tanggal', '>=', $mulai))
+            ->when($selesai, fn (Builder $q) => $q->whereDate('tanggal', '<=', $selesai))
+            ->when($tipe && in_array($tipe, ['pemasukan', 'pengeluaran'], true), fn (Builder $q) => $q->where('tipe', $tipe))
+            ->when($kategori, fn (Builder $q) => $q->where('kategori', $kategori));
+    }
+
     public function index(Request $request): View
     {
-        $query = Keuangan::with(['booking', 'creator'])->orderBy('transaction_date', 'desc')->orderBy('id', 'desc');
+        $mulai = $request->query('mulai');
+        $selesai = $request->query('selesai');
+        $tipe = $request->query('tipe');
+        $kategori = $request->query('kategori');
 
-        $startDate = $request->query('start_date');
-        $endDate = $request->query('end_date');
-        $type = $request->query('type');
-        $category = $request->query('category');
+        $transaksi = $this->applyFilters(
+            Keuangan::with('booking')->orderByDesc('tanggal')->orderByDesc('id'),
+            $mulai,
+            $selesai,
+            $tipe,
+            $kategori
+        )->paginate(20)->withQueryString();
 
-        if ($startDate) {
-            $query->whereDate('transaction_date', '>=', $startDate);
-        }
-        if ($endDate) {
-            $query->whereDate('transaction_date', '<=', $endDate);
-        }
-        if ($type && in_array($type, ['pemasukan', 'pengeluaran'])) {
-            $query->where('type', $type);
-        }
-        if ($category) {
-            $query->where('category', $category);
-        }
+        // Total berdasarkan filter tanggal dan kategori aktif
+        $baseQuery = $this->applyFilters(Keuangan::query(), $mulai, $selesai, null, $kategori);
 
-        $transaksi = $query->paginate(15)->withQueryString();
+        $totalPemasukan = (int) (clone $baseQuery)->where('tipe', 'pemasukan')->sum('jumlah');
+        $totalPengeluaran = (int) (clone $baseQuery)->where('tipe', 'pengeluaran')->sum('jumlah');
+        $labaBersih = $totalPemasukan - $totalPengeluaran;
 
-        // Calculate Totals based on current filter
-        $totalPemasukan = (float) Keuangan::query()
-            ->where('type', 'pemasukan')
-            ->when($startDate, fn ($q) => $q->whereDate('transaction_date', '>=', $startDate))
-            ->when($endDate, fn ($q) => $q->whereDate('transaction_date', '<=', $endDate))
-            ->sum('amount');
-
-        $totalPengeluaran = (float) Keuangan::query()
-            ->where('type', 'pengeluaran')
-            ->when($startDate, fn ($q) => $q->whereDate('transaction_date', '>=', $startDate))
-            ->when($endDate, fn ($q) => $q->whereDate('transaction_date', '<=', $endDate))
-            ->sum('amount');
-
-        // Overall Global Cash Balance
-        $allIncome = (float) Keuangan::where('type', 'pemasukan')->sum('amount');
-        $allExpense = (float) Keuangan::where('type', 'pengeluaran')->sum('amount');
-        $saldoKasTerkini = $allIncome - $allExpense;
-
-        $categories = [
-            'pemasukan' => ['Booking Barbershop', 'Pemasukan Produk', 'Tips / Sponsorship', 'Pemasukan Lain'],
-            'pengeluaran' => ['Beli Alat', 'Beli Produk & Bahan', 'Sewa Tempat', 'Gaji Kapster', 'Operasional', 'Pengeluaran Lain'],
-        ];
-
-        return view('admin.keuangan.index', compact(
-            'transaksi',
-            'totalPemasukan',
-            'totalPengeluaran',
-            'saldoKasTerkini',
-            'categories',
-            'startDate',
-            'endDate',
-            'type',
-            'category'
-        ));
+        return view('admin.keuangan.index', [
+            'transaksi' => $transaksi,
+            'totalPemasukan' => $totalPemasukan,
+            'totalPengeluaran' => $totalPengeluaran,
+            'labaBersih' => $labaBersih,
+            'kategoriPemasukan' => $this->kategoriPemasukan,
+            'kategoriPengeluaran' => $this->kategoriPengeluaran,
+            'mulai' => $mulai,
+            'selesai' => $selesai,
+            'tipe' => $tipe,
+            'kategori' => $kategori,
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'type' => ['required', 'in:pemasukan,pengeluaran'],
-            'category' => ['required', 'string', 'max:100'],
-            'amount' => ['required', 'numeric', 'min:1'],
-            'transaction_date' => ['required', 'date'],
-            'description' => ['nullable', 'string', 'max:500'],
+        $data = $request->validate([
+            'tipe' => ['required', 'in:pemasukan,pengeluaran'],
+            'kategori' => ['required', 'string', 'max:100'],
+            'keterangan' => ['nullable', 'string', 'max:500'],
+            'jumlah' => ['required', 'integer', 'min:1'],
+            'tanggal' => ['required', 'date'],
         ]);
 
-        $validated['created_by'] = auth()->id();
+        $data['sumber'] = 'manual';
 
-        Keuangan::create($validated);
+        Keuangan::create($data);
 
-        return redirect()->route('admin.keuangan.index')->with('success', 'Transaksi kas berhasil dicatat.');
+        return redirect()->route('admin.keuangan.index')
+            ->with('success', 'Transaksi manual berhasil dicatat.');
     }
 
     public function destroy(Keuangan $keuangan): RedirectResponse
     {
-        if ($keuangan->booking_id) {
-            return back()->with('error', 'Transaksi ini terhubung ke booking resmi dan tidak bisa dihapus langsung.');
+        if ($keuangan->isOtomatis()) {
+            return back()->with('error', 'Transaksi otomatis dari reservasi tidak dapat dihapus.');
         }
 
         $keuangan->delete();
 
-        return redirect()->route('admin.keuangan.index')->with('success', 'Transaksi berhasil dihapus.');
+        return redirect()->route('admin.keuangan.index')
+            ->with('success', 'Transaksi berhasil dihapus.');
     }
 
     public function exportExcel(Request $request)
     {
-        $startDate = $request->query('start_date');
-        $endDate = $request->query('end_date');
-        $type = $request->query('type');
+        $mulai = $request->query('mulai');
+        $selesai = $request->query('selesai');
+        $tipe = $request->query('tipe');
+        $kategori = $request->query('kategori');
 
-        $fileName = 'laporan-keuangan-barbershop-'.date('Ymd_His').'.xlsx';
-
-        return Excel::download(new KeuanganExport($startDate, $endDate, $type), $fileName);
+        return Excel::download(
+            new KeuanganExport($mulai, $selesai, $tipe, $kategori),
+            'laporan-keuangan-'.date('Ymd_His').'.xlsx'
+        );
     }
 
     public function exportPdf(Request $request)
     {
-        $startDate = $request->query('start_date');
-        $endDate = $request->query('end_date');
-        $type = $request->query('type');
+        $mulai = $request->query('mulai');
+        $selesai = $request->query('selesai');
+        $tipe = $request->query('tipe');
+        $kategori = $request->query('kategori');
 
-        $query = Keuangan::with(['booking', 'creator'])->orderBy('transaction_date', 'asc');
+        $transaksi = $this->applyFilters(
+            Keuangan::with('booking')->orderBy('tanggal')->orderBy('id'),
+            $mulai,
+            $selesai,
+            $tipe,
+            $kategori
+        )->get();
 
-        if ($startDate) {
-            $query->whereDate('transaction_date', '>=', $startDate);
-        }
-        if ($endDate) {
-            $query->whereDate('transaction_date', '<=', $endDate);
-        }
-        if ($type && in_array($type, ['pemasukan', 'pengeluaran'])) {
-            $query->where('type', $type);
-        }
-
-        $transaksi = $query->get();
-
-        $totalPemasukan = $transaksi->where('type', 'pemasukan')->sum('amount');
-        $totalPengeluaran = $transaksi->where('type', 'pengeluaran')->sum('amount');
-        $net = $totalPemasukan - $totalPengeluaran;
+        $totalPemasukan = (int) $transaksi->where('tipe', 'pemasukan')->sum('jumlah');
+        $totalPengeluaran = (int) $transaksi->where('tipe', 'pengeluaran')->sum('jumlah');
+        $labaBersih = $totalPemasukan - $totalPengeluaran;
 
         $pdf = Pdf::loadView('admin.keuangan.pdf', [
             'transaksi' => $transaksi,
             'totalPemasukan' => $totalPemasukan,
             'totalPengeluaran' => $totalPengeluaran,
-            'net' => $net,
-            'startDate' => $startDate,
-            'endDate' => $endDate,
-            'type' => $type,
-            'generatedAt' => Carbon::now()->isoFormat('D MMMM Y, HH:mm'),
-        ]);
+            'labaBersih' => $labaBersih,
+            'mulai' => $mulai,
+            'selesai' => $selesai,
+            'tipe' => $tipe,
+            'dibuatPada' => Carbon::now()->isoFormat('D MMMM Y, HH:mm'),
+        ])->setPaper('a4', 'portrait');
 
-        return $pdf->download('laporan-keuangan-barbershop-'.date('Ymd_His').'.pdf');
+        return $pdf->download('laporan-keuangan-'.date('Ymd_His').'.pdf');
     }
 }

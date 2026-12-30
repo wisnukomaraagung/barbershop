@@ -6,23 +6,25 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class KapsterSchedule extends Model
+class JadwalKapster extends Model
 {
     use HasFactory;
 
+    protected $table = 'jadwal_kapster';
+
     protected $fillable = [
         'kapster_id',
-        'day_of_week',
-        'start_time',
-        'end_time',
-        'is_off',
+        'hari',      // 0=Minggu, 1=Senin, 2=Selasa, 3=Rabu, 4=Kamis, 5=Jumat, 6=Sabtu
+        'jam_mulai',
+        'jam_selesai',
+        'aktif',     // false = libur
     ];
 
     protected function casts(): array
     {
         return [
-            'day_of_week' => 'integer',
-            'is_off' => 'boolean',
+            'hari' => 'integer',
+            'aktif' => 'boolean',
         ];
     }
 
@@ -31,9 +33,9 @@ class KapsterSchedule extends Model
         return $this->belongsTo(Kapster::class);
     }
 
-    public function getDayNameAttribute(): string
+    public static function namaHari(int $hari): string
     {
-        $days = [
+        return match ($hari) {
             0 => 'Minggu',
             1 => 'Senin',
             2 => 'Selasa',
@@ -41,8 +43,7 @@ class KapsterSchedule extends Model
             4 => 'Kamis',
             5 => 'Jumat',
             6 => 'Sabtu',
-        ];
-
-        return $days[$this->day_of_week] ?? 'Unknown';
+            default => '?',
+        };
     }
 }

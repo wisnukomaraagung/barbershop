@@ -13,58 +13,57 @@ class CustomerController extends Controller
 {
     public function index(Request $request): View
     {
+        $setting = LoyaltySetting::getSetting();
+
         $query = Customer::with('user')
-            ->withCount(['bookings as completed_bookings_count' => function ($q) {
-                $q->where('status', 'Selesai');
-            }])
-            ->orderBy('id', 'desc');
+            ->withCount(['bookings as jumlah_selesai' => fn ($q) => $q->where('status', 'selesai')])
+            ->withExists([
+                'bookings as has_active_discounted_booking' => fn ($q) => $q
+                    ->whereIn('status', ['menunggu_konfirmasi', 'terkonfirmasi'])
+                    ->where('pakai_diskon', true),
+            ])
+            ->orderByDesc('id');
 
         if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('phone', 'ilike', "%{$search}%")
-                    ->orWhereHas('user', function ($sub) use ($search) {
-                        $sub->where('name', 'ilike', "%{$search}%")
-                            ->orWhere('email', 'ilike', "%{$search}%");
-                    });
+            $cari = strtolower(trim($request->search));
+            $query->where(function ($q) use ($cari) {
+                $q->whereRaw('lower(coalesce(no_hp, \'\')) like ?', ["%{$cari}%"])
+                    ->orWhereHas('user', fn ($sub) => $sub
+                        ->whereRaw('lower(name) like ?', ["%{$cari}%"])
+                        ->orWhereRaw('lower(email) like ?', ["%{$cari}%"])
+                    );
             });
         }
 
-        if ($request->filled('status')) {
-            if ($request->status === 'eligible') {
-                $query->where('is_eligible_for_discount', true);
-            } elseif ($request->status === 'not_eligible') {
-                $query->where('is_eligible_for_discount', false);
-            }
-        }
-
         $customers = $query->paginate(15)->withQueryString();
-        $loyaltySetting = LoyaltySetting::current();
 
-        return view('admin.customers.index', compact('customers', 'loyaltySetting'));
+        return view('admin.customers.index', compact('customers', 'setting'));
     }
 
     public function show(Customer $customer): View
     {
-        $customer->load(['user', 'bookings' => function ($q) {
-            $q->with(['kapster', 'layanan'])->orderBy('booking_date', 'desc')->orderBy('booking_time', 'desc');
-        }]);
+        $customer->load(['user', 'bookings' => fn ($q) => $q
+            ->with(['kapster', 'layanan'])
+            ->orderByDesc('tanggal')
+            ->orderByDesc('jam_mulai'),
+        ]);
 
-        $loyaltySetting = LoyaltySetting::current();
+        $setting = LoyaltySetting::getSetting();
 
-        return view('admin.customers.show', compact('customer', 'loyaltySetting'));
+        return view('admin.customers.show', compact('customer', 'setting'));
     }
 
     public function updateLoyaltySettings(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'visit_interval' => ['required', 'integer', 'min:1', 'max:100'],
-            'discount_percentage' => ['required', 'numeric', 'min:1', 'max:100'],
+        $data = $request->validate([
+            'kelipatan_kunjungan' => ['required', 'integer', 'min:1', 'max:100'],
+            'persen_diskon' => ['required', 'integer', 'min:1', 'max:100'],
         ]);
 
-        $setting = LoyaltySetting::current();
-        $setting->update($validated);
+        $setting = LoyaltySetting::getSetting();
+        $setting->update($data);
 
-        return redirect()->route('admin.customers.index')->with('success', 'Aturan program loyalty berhasil diperbarui.');
+        return redirect()->route('admin.customers.index')
+            ->with('success', 'Aturan program loyalitas berhasil diperbarui.');
     }
 }

@@ -4,89 +4,89 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
-use App\Models\Customer;
-use App\Models\Kapster;
 use App\Models\Keuangan;
-use App\Models\Layanan;
 use Carbon\Carbon;
-use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request): View
+    public function index(): View
     {
-        $today = Carbon::today();
-        $startOfMonth = Carbon::now()->startOfMonth();
-        $endOfMonth = Carbon::now()->endOfMonth();
+        $hari_ini = Carbon::today();
+        $todayStr = $hari_ini->toDateString();
+        $currentMonthKey = $hari_ini->format('Y-m');
+        $awalEnamBulan = Carbon::now()->subMonths(5)->startOfMonth();
+        $akhirBulan = Carbon::now()->endOfMonth();
 
-        // 1. Booking Stats
-        $bookingsTodayCount = Booking::whereDate('booking_date', $today)->count();
-        $pendingBookingsCount = Booking::where('status', 'Menunggu Konfirmasi')->count();
-        $confirmedTodayCount = Booking::whereDate('booking_date', $today)->where('status', 'Terkonfirmasi')->count();
-        $completedTodayCount = Booking::whereDate('booking_date', $today)->where('status', 'Selesai')->count();
+        // ── Statistik booking ───────────────────────────────────────────────
+        $bookingHariIni = Booking::whereDate('tanggal', $hari_ini)->count();
+        $menungguKonfirmasi = Booking::where('status', 'menunggu_konfirmasi')->count();
 
-        // 2. Financial Stats
-        $incomeToday = (float) Keuangan::where('type', 'pemasukan')
-            ->whereDate('transaction_date', $today)
-            ->sum('amount');
-
-        $incomeThisMonth = (float) Keuangan::where('type', 'pemasukan')
-            ->whereBetween('transaction_date', [$startOfMonth->toDateString(), $endOfMonth->toDateString()])
-            ->sum('amount');
-
-        $expenseThisMonth = (float) Keuangan::where('type', 'pengeluaran')
-            ->whereBetween('transaction_date', [$startOfMonth->toDateString(), $endOfMonth->toDateString()])
-            ->sum('amount');
-
-        $totalIncome = (float) Keuangan::where('type', 'pemasukan')->sum('amount');
-        $totalExpense = (float) Keuangan::where('type', 'pengeluaran')->sum('amount');
-        $currentCashBalance = $totalIncome - $totalExpense;
-
-        // 3. Customer & Master Stats
-        $totalCustomers = Customer::count();
-        $eligibleDiscountsCount = Customer::where('is_eligible_for_discount', true)->count();
-        $totalKapsters = Kapster::where('is_active', true)->count();
-        $totalLayanans = Layanan::where('is_active', true)->count();
-
-        // 4. Pending / Action-required Bookings
-        $pendingBookings = Booking::with(['customer.user', 'kapster', 'layanan'])
-            ->where('status', 'Menunggu Konfirmasi')
-            ->orderBy('booking_date', 'asc')
-            ->orderBy('booking_time', 'asc')
-            ->take(5)
+        // ── Daftar booking hari ini ──────────────────────────────────────────
+        $bookingsHariIni = Booking::with(['customer.user', 'kapster', 'layanan'])
+            ->whereDate('tanggal', $hari_ini)
+            ->orderBy('jam_mulai')
             ->get();
 
-        // 5. Today's Bookings
-        $todayBookings = Booking::with(['customer.user', 'kapster', 'layanan'])
-            ->whereDate('booking_date', $today)
-            ->orderBy('booking_time', 'asc')
-            ->take(8)
-            ->get();
+        // ── Satu query untuk ringkasan hari ini, bulan ini, & grafik 6 bulan ─
+        $keuanganRows = Keuangan::whereBetween('tanggal', [
+            $awalEnamBulan->toDateString(),
+            $akhirBulan->toDateString(),
+        ])->get(['tanggal', 'tipe', 'jumlah']);
 
-        // 6. Recent Financial Transactions
-        $recentTransactions = Keuangan::with('creator')
-            ->orderBy('transaction_date', 'desc')
-            ->orderBy('id', 'desc')
-            ->take(6)
-            ->get();
+        $pemasukanHariIni = 0;
+        $pemasukanBulanIni = 0;
+        $pengeluaranBulanIni = 0;
+        $rekapBulanan = [];
+
+        foreach ($keuanganRows as $row) {
+            $tanggalStr = $row->tanggal->toDateString();
+            $bulanKey = $row->tanggal->format('Y-m');
+            $jumlah = (int) $row->jumlah;
+
+            if (! isset($rekapBulanan[$bulanKey])) {
+                $rekapBulanan[$bulanKey] = ['pemasukan' => 0, 'pengeluaran' => 0];
+            }
+
+            if ($row->tipe === 'pemasukan') {
+                $rekapBulanan[$bulanKey]['pemasukan'] += $jumlah;
+                if ($tanggalStr === $todayStr) {
+                    $pemasukanHariIni += $jumlah;
+                }
+                if ($bulanKey === $currentMonthKey) {
+                    $pemasukanBulanIni += $jumlah;
+                }
+            } elseif ($row->tipe === 'pengeluaran') {
+                $rekapBulanan[$bulanKey]['pengeluaran'] += $jumlah;
+                if ($bulanKey === $currentMonthKey) {
+                    $pengeluaranBulanIni += $jumlah;
+                }
+            }
+        }
+
+        $labaBersihBulanIni = $pemasukanBulanIni - $pengeluaranBulanIni;
+
+        $grafikData = [];
+        for ($i = 5; $i >= 0; $i--) {
+            $bulan = Carbon::now()->subMonths($i);
+            $key = $bulan->format('Y-m');
+
+            $grafikData[] = [
+                'bulan' => $bulan->isoFormat('MMM Y'),
+                'pemasukan' => $rekapBulanan[$key]['pemasukan'] ?? 0,
+                'pengeluaran' => $rekapBulanan[$key]['pengeluaran'] ?? 0,
+            ];
+        }
 
         return view('admin.dashboard', compact(
-            'bookingsTodayCount',
-            'pendingBookingsCount',
-            'confirmedTodayCount',
-            'completedTodayCount',
-            'incomeToday',
-            'incomeThisMonth',
-            'expenseThisMonth',
-            'currentCashBalance',
-            'totalCustomers',
-            'eligibleDiscountsCount',
-            'totalKapsters',
-            'totalLayanans',
-            'pendingBookings',
-            'todayBookings',
-            'recentTransactions'
+            'bookingHariIni',
+            'menungguKonfirmasi',
+            'pemasukanHariIni',
+            'pemasukanBulanIni',
+            'pengeluaranBulanIni',
+            'labaBersihBulanIni',
+            'bookingsHariIni',
+            'grafikData'
         ));
     }
 }

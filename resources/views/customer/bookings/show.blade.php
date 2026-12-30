@@ -1,84 +1,82 @@
-<x-customer-layout title="Bukti Booking - Vintage Blade Barbershop">
-    <div class="py-12 max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <!-- Header -->
-        <div class="flex items-center justify-between">
-            <div>
-                <a href="{{ route('customer.bookings.index') }}" class="text-xs font-semibold text-steel-600 hover:text-steel-700 flex items-center gap-1 mb-2">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
-                    Kembali
-                </a>
-                <h1 class="font-serif-vintage text-3xl font-bold text-slate-900">Bukti Booking</h1>
-            </div>
-            <button onclick="window.print()" class="p-2.5 bg-white border border-slate-200 hover:bg-steel-50 hover:border-steel-300 rounded-xl text-slate-600 hover:text-steel-700 transition-colors shadow-sm" title="Cetak Bukti">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
-            </button>
-        </div>
+<x-customer-layout title="Detail Booking">
 
-        <div class="bg-white border border-slate-200 rounded-3xl p-8 shadow-xl shadow-steel-900/5 relative overflow-hidden">
-            <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-steel-500 to-steel-700"></div>
-            
-            <div class="text-center mb-8">
-                <h2 class="font-serif-vintage text-2xl font-bold text-steel-700">THE VINTAGE BLADE</h2>
-                <p class="text-xs text-slate-400 tracking-widest mt-1">CLASSIC BARBERSHOP</p>
-            </div>
+<section class="py-8 sm:py-12">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
 
-            <div class="space-y-6">
-                <div class="flex justify-between items-end border-b border-slate-200 pb-4">
-                    <div>
-                        <span class="text-[10px] text-slate-400 uppercase tracking-wider block mb-1">Kode Booking</span>
-                        <span class="font-mono text-2xl font-bold text-slate-900">{{ $booking->booking_code }}</span>
-                    </div>
-                    <div class="text-right">
-                        <span class="inline-flex px-3 py-1 rounded-full text-xs font-semibold {{ $booking->status_badge_class }}">
-                            {{ $booking->status }}
-                        </span>
-                    </div>
-                </div>
+        <a href="{{ route('customer.bookings.index') }}" class="text-sm text-warmgray-600 hover:text-primary mb-6 inline-block">&larr; Kembali ke riwayat</a>
 
-                <div class="grid grid-cols-2 gap-6">
-                    <div>
-                        <span class="text-[10px] text-slate-400 uppercase tracking-wider block mb-1">Tanggal</span>
-                        <span class="text-sm font-semibold text-slate-900">{{ $booking->booking_date->isoFormat('dddd, D MMMM Y') }}</span>
-                    </div>
-                    <div>
-                        <span class="text-[10px] text-slate-400 uppercase tracking-wider block mb-1">Jam</span>
-                        <span class="text-sm font-semibold text-slate-900">{{ substr($booking->booking_time, 0, 5) }} - {{ substr($booking->end_time, 0, 5) }} WIB</span>
-                    </div>
-                    <div>
-                        <span class="text-[10px] text-slate-400 uppercase tracking-wider block mb-1">Layanan</span>
-                        <span class="text-sm font-semibold text-slate-900">{{ $booking->layanan->name }}</span>
-                    </div>
-                    <div>
-                        <span class="text-[10px] text-slate-400 uppercase tracking-wider block mb-1">Kapster</span>
-                        <span class="text-sm font-semibold text-slate-900">{{ $booking->kapster ? $booking->kapster->name : 'Siapa Saja' }}</span>
-                    </div>
-                    <div>
-                        <span class="text-[10px] text-slate-400 uppercase tracking-wider block mb-1">Nama Customer</span>
-                        <span class="text-sm font-semibold text-slate-900">{{ $booking->customer->user->name }}</span>
-                    </div>
-                    <div>
-                        <span class="text-[10px] text-slate-400 uppercase tracking-wider block mb-1">Total Bayar</span>
-                        <span class="text-lg font-bold text-steel-700">{{ $booking->formatted_total_price }}</span>
-                        @if($booking->discount_applied)
-                            <span class="text-[10px] text-emerald-600 font-semibold block mt-0.5">Termasuk Diskon Loyalty</span>
-                        @endif
-                    </div>
+        <div class="card p-6 sm:p-8">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                <div class="flex items-center gap-3 flex-wrap">
+                    <h1 class="text-xl font-bold text-primary">Booking {{ $booking->kode_booking }}</h1>
+                    <span class="{{ $booking->badge_class }}">{{ $booking->label_status }}</span>
                 </div>
-                
-                @if($booking->notes)
-                <div class="pt-4 border-t border-slate-200">
-                    <span class="text-[10px] text-slate-400 uppercase tracking-wider block mb-1">Catatan Tambahan</span>
-                    <p class="text-sm text-slate-600">{{ $booking->notes }}</p>
-                </div>
+                @if($booking->bisaLihatBukti())
+                    <div class="flex flex-wrap gap-2">
+                        <a href="{{ route('customer.bookings.bukti', $booking) }}"
+                           class="px-4 py-2 rounded-lg bg-primary hover:bg-primary-dark text-white text-xs font-bold transition-colors">Lihat Bukti Reservasi</a>
+                        <a href="{{ route('customer.bookings.bukti.pdf', $booking) }}"
+                           class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-colors">Unduh PDF</a>
+                    </div>
                 @endif
             </div>
-            
-            <div class="mt-8 pt-6 border-t border-slate-100 bg-steel-50/70 border border-steel-100 rounded-xl p-4 text-center">
-                <p class="text-xs text-slate-600 leading-relaxed">
-                    Harap tunjukkan bukti booking ini kepada kasir saat Anda tiba di barbershop. <br>
-                    <strong class="text-steel-700">Pembayaran dilakukan secara langsung (Tunai/QRIS/Debit) di kasir setelah pelayanan selesai.</strong>
-                </p>
+
+            <dl class="space-y-3 text-sm">
+                <div class="flex justify-between gap-4 py-2 border-b border-warmgray-100">
+                    <dt class="text-warmgray-600">Tanggal</dt>
+                    <dd class="font-medium text-primary">{{ $booking->tanggal->translatedFormat('l, d F Y') }}</dd>
+                </div>
+                <div class="flex justify-between gap-4 py-2 border-b border-warmgray-100">
+                    <dt class="text-warmgray-600">Jam</dt>
+                    <dd class="font-medium text-primary">{{ substr($booking->jam_mulai, 0, 5) }} – {{ substr($booking->jam_selesai, 0, 5) }} WIB</dd>
+                </div>
+                <div class="flex justify-between gap-4 py-2 border-b border-warmgray-100">
+                    <dt class="text-warmgray-600">Layanan</dt>
+                    <dd class="font-medium text-primary">{{ $booking->layanan->nama }}</dd>
+                </div>
+                <div class="flex justify-between gap-4 py-2 border-b border-warmgray-100">
+                    <dt class="text-warmgray-600">Durasi</dt>
+                    <dd class="font-medium text-primary">{{ $booking->layanan->durasi_menit }} menit</dd>
+                </div>
+                <div class="flex justify-between gap-4 py-2 border-b border-warmgray-100">
+                    <dt class="text-warmgray-600">Kapster</dt>
+                    <dd class="font-medium text-primary">{{ $booking->kapster->nama }}</dd>
+                </div>
+            </dl>
+
+            <div class="mt-6 pt-5 border-t border-warmgray-200">
+                <h2 class="text-sm font-semibold text-primary mb-3">Rincian Pembayaran</h2>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-warmgray-600">Harga Normal</span>
+                        <span class="{{ $booking->pakai_diskon ? 'text-warmgray-400 line-through' : 'font-bold text-primary' }}">{{ $booking->harga_awal_format }}</span>
+                    </div>
+                    @if($booking->pakai_diskon)
+                        <div class="flex justify-between">
+                            <span class="text-green-700">Diskon Loyalitas ({{ rtrim(rtrim(number_format($booking->diskon_persen, 2), '0'), '.') }}%)</span>
+                            <span class="text-green-700 font-medium">- Rp {{ number_format($booking->diskon_nominal, 0, ',', '.') }}</span>
+                        </div>
+                        <div class="flex justify-between pt-2 border-t border-warmgray-100 text-base font-bold">
+                            <span class="text-primary">Harga Akhir</span>
+                            <span class="text-accent">{{ $booking->harga_akhir_format }}</span>
+                        </div>
+                    @endif
+                </div>
             </div>
+
+            @if($booking->bisaDibatalkanPelanggan())
+                <form method="POST" action="{{ route('customer.bookings.cancel', $booking) }}"
+                      class="mt-6 pt-5 border-t border-warmgray-200"
+                      onsubmit="return confirm('Yakin ingin membatalkan booking ini?');">
+                    @csrf
+                    <button type="submit"
+                            class="w-full py-2.5 rounded-xl bg-red-50 border border-red-200 text-red-600 hover:bg-red-100 font-semibold text-sm transition-colors">
+                        Batalkan Booking Ini
+                    </button>
+                </form>
+            @endif
         </div>
     </div>
+</section>
+
 </x-customer-layout>

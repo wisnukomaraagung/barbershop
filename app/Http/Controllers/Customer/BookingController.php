@@ -9,9 +9,12 @@ use App\Models\Kapster;
 use App\Models\Layanan;
 use App\Services\BookingService;
 use App\Services\LoyaltyService;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class BookingController extends Controller
@@ -21,127 +24,182 @@ class BookingController extends Controller
         protected LoyaltyService $loyaltyService
     ) {}
 
-    protected function getOrCreateCustomer(): Customer
+    private function getCustomer(): Customer
     {
         $user = auth()->user();
 
         return Customer::firstOrCreate(
             ['user_id' => $user->id],
-            [
-                'phone' => null,
-                'visit_count' => 0,
-                'is_eligible_for_discount' => false,
-            ]
+            ['no_hp' => null, 'total_kunjungan' => 0, 'progres_kunjungan' => 0]
         );
     }
 
     public function index(): View
     {
-        $customer = $this->getOrCreateCustomer();
-        $loyaltyStatus = $this->loyaltyService->getCustomerLoyaltyStatus($customer);
+        $customer = $this->getCustomer();
+        $statusLoyalitas = $this->loyaltyService->statusLoyalitas($customer);
 
         $bookings = Booking::with(['kapster', 'layanan'])
             ->where('customer_id', $customer->id)
-            ->orderBy('booking_date', 'desc')
-            ->orderBy('booking_time', 'desc')
+            ->orderByDesc('tanggal')
+            ->orderByDesc('jam_mulai')
             ->paginate(10);
 
-        return view('customer.bookings.index', compact('customer', 'loyaltyStatus', 'bookings'));
+        return view('customer.bookings.index', compact('customer', 'statusLoyalitas', 'bookings'));
     }
 
     public function create(Request $request): View
     {
-        $customer = $this->getOrCreateCustomer();
-        $loyaltyStatus = $this->loyaltyService->getCustomerLoyaltyStatus($customer);
-
-        $layanans = Layanan::where('is_active', true)->orderBy('price', 'asc')->get();
-        $kapsters = Kapster::where('is_active', true)->get();
-
+        $customer = $this->getCustomer();
+        $statusLoyalitas = $this->loyaltyService->statusLoyalitas($customer);
+        $layanans = Layanan::where('aktif', true)->orderBy('harga')->get();
+        $kapsters = Kapster::where('aktif', true)->get();
         $selectedLayananId = $request->query('layanan_id');
 
-        return view('customer.bookings.create', compact('customer', 'loyaltyStatus', 'layanans', 'kapsters', 'selectedLayananId'));
+        // Batas maksimum booking 30 hari ke depan
+        $maxTanggal = Carbon::today()->addDays(30)->format('Y-m-d');
+        $minTanggal = Carbon::today()->format('Y-m-d');
+
+        return view('customer.bookings.create', compact(
+            'customer', 'statusLoyalitas', 'layanans', 'kapsters',
+            'selectedLayananId', 'maxTanggal', 'minTanggal'
+        ));
     }
 
-    public function checkSlots(Request $request): JsonResponse
+    /**
+     * Endpoint JSON: kembalikan slot tersedia untuk AJAX/Alpine fetch
+     */
+    public function slots(Request $request): JsonResponse
     {
         $request->validate([
-            'date' => ['required', 'date', 'after_or_equal:today'],
-            'layanan_id' => ['required', 'exists:layanans,id'],
-            'kapster_id' => ['nullable', 'exists:kapsters,id'],
+            'tanggal' => ['required', 'date', 'after_or_equal:today', 'before_or_equal:'.Carbon::today()->addDays(30)->format('Y-m-d')],
+            'layanan_id' => ['required', 'integer', Rule::exists('layanans', 'id')->where('aktif', true)],
+            'kapster_id' => ['required', 'integer', Rule::exists('kapsters', 'id')->where('aktif', true)],
         ]);
 
         $layanan = Layanan::findOrFail($request->layanan_id);
-        $date = $request->date;
-        $kapsterId = $request->kapster_id ? (int) $request->kapster_id : null;
+        $slots = $this->bookingService->getSlotTersedia(
+            $request->tanggal,
+            $layanan->durasi_menit,
+            (int) $request->kapster_id
+        );
 
-        $slots = $this->bookingService->getAvailableSlots($date, $layanan->duration_minutes, $kapsterId);
-
-        return response()->json([
-            'success' => true,
-            'slots' => $slots,
-        ]);
+        return response()->json(['slots' => $slots]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $request->validate([
-            'layanan_id' => ['required', 'exists:layanans,id'],
-            'kapster_id' => ['nullable', 'exists:kapsters,id'],
-            'booking_date' => ['required', 'date', 'after_or_equal:today'],
-            'booking_time' => ['required', 'date_format:H:i'],
-            'notes' => ['nullable', 'string', 'max:500'],
+            'layanan_id' => ['required', 'integer', Rule::exists('layanans', 'id')->where('aktif', true)],
+            'kapster_id' => ['required', 'integer', Rule::exists('kapsters', 'id')->where('aktif', true)],
+            'tanggal' => ['required', 'date', 'after_or_equal:today', 'before_or_equal:'.Carbon::today()->addDays(30)->format('Y-m-d')],
+            'jam_mulai' => ['required', 'date_format:H:i'],
         ]);
 
-        $customer = $this->getOrCreateCustomer();
+        $customer = $this->getCustomer();
         $layanan = Layanan::findOrFail($request->layanan_id);
+        $kapster = Kapster::findOrFail($request->kapster_id);
+        $mulai = Carbon::parse($request->tanggal.' '.$request->jam_mulai);
+
+        if ($mulai->lte(now())) {
+            return back()->withInput()->withErrors([
+                'jam_mulai' => 'Waktu booking sudah lewat. Pilih jam kunjungan yang masih tersedia.',
+            ]);
+        }
 
         try {
-            $booking = $this->bookingService->createBooking(
+            $booking = $this->bookingService->buatBooking(
                 customer: $customer,
                 layanan: $layanan,
-                date: $request->booking_date,
-                startTime: $request->booking_time.':00',
-                kapsterId: $request->kapster_id ? (int) $request->kapster_id : null,
-                notes: $request->notes
+                kapster: $kapster,
+                tanggal: $request->tanggal,
+                jamMulai: $request->jam_mulai.':00'
             );
 
-            $message = "Booking berhasil dibuat dengan kode {$booking->booking_code}!";
-            if ($booking->discount_applied) {
-                $message .= ' Selamat, diskon loyalty sebesar Rp '.number_format($booking->discount_amount, 0, ',', '.').' berhasil digunakan.';
+            $pesan = "Booking {$booking->kode_booking} berhasil dibuat!";
+            if ($booking->pakai_diskon) {
+                $pesan .= ' Diskon loyalitas '.number_format($booking->diskon_persen, 0).'% (Rp '.number_format($booking->diskon_nominal, 0, ',', '.').') berhasil diterapkan.';
             }
 
-            return redirect()->route('customer.bookings.index')->with('success', $message);
-        } catch (\InvalidArgumentException $e) {
-            return back()->withInput()->withErrors(['booking_time' => $e->getMessage()]);
+            return redirect()->route('customer.bookings.index')->with('success', $pesan);
+        } catch (\RuntimeException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
         }
-    }
-
-    public function cancel(Booking $booking): RedirectResponse
-    {
-        $customer = $this->getOrCreateCustomer();
-
-        if ($booking->customer_id !== $customer->id) {
-            abort(403);
-        }
-
-        if ($booking->status !== 'Menunggu Konfirmasi') {
-            return back()->with('error', 'Hanya booking dengan status "Menunggu Konfirmasi" yang dapat dibatalkan.');
-        }
-
-        $booking->status = 'Dibatalkan';
-        $booking->save();
-
-        return redirect()->route('customer.bookings.index')->with('success', 'Booking berhasil dibatalkan.');
     }
 
     public function show(Booking $booking): View
     {
-        $customer = $this->getOrCreateCustomer();
+        $customer = $this->getCustomer();
 
         if ($booking->customer_id !== $customer->id) {
             abort(403);
         }
 
+        $booking->load(['kapster', 'layanan']);
+
         return view('customer.bookings.show', compact('booking'));
+    }
+
+    /**
+     * Halaman Bukti Reservasi (hanya pemilik booking, status aktif/selesai).
+     */
+    public function bukti(Booking $booking): View|RedirectResponse
+    {
+        $customer = $this->getCustomer();
+
+        if ($booking->customer_id !== $customer->id) {
+            abort(403);
+        }
+
+        if (! $booking->bisaLihatBukti()) {
+            return redirect()->route('customer.bookings.index')
+                ->with('error', 'Bukti reservasi hanya tersedia untuk booking yang berstatus Menunggu Konfirmasi, Terkonfirmasi, atau Selesai.');
+        }
+
+        $booking->load(['kapster', 'layanan', 'customer.user']);
+
+        return view('customer.bookings.bukti', compact('booking'));
+    }
+
+    /**
+     * Unduh Bukti Reservasi dalam bentuk PDF (A4, hemat tinta).
+     */
+    public function buktiPdf(Booking $booking)
+    {
+        $customer = $this->getCustomer();
+
+        if ($booking->customer_id !== $customer->id) {
+            abort(403);
+        }
+
+        if (! $booking->bisaLihatBukti()) {
+            return redirect()->route('customer.bookings.index')
+                ->with('error', 'Bukti reservasi hanya tersedia untuk booking yang berstatus Menunggu Konfirmasi, Terkonfirmasi, atau Selesai.');
+        }
+
+        $booking->load(['kapster', 'layanan', 'customer.user']);
+
+        $pdf = Pdf::loadView('customer.bookings.bukti-pdf', compact('booking'))
+            ->setPaper('a4', 'portrait');
+
+        return $pdf->download('bukti-reservasi-'.$booking->kode_booking.'.pdf');
+    }
+
+    public function cancel(Booking $booking): RedirectResponse
+    {
+        $customer = $this->getCustomer();
+
+        if ($booking->customer_id !== $customer->id) {
+            abort(403);
+        }
+
+        if (! $booking->bisaDibatalkanPelanggan()) {
+            return back()->with('error', 'Booking dengan status '.$booking->label_status.' tidak dapat dibatalkan.');
+        }
+
+        $this->bookingService->batalkan($booking);
+
+        return redirect()->route('customer.bookings.index')
+            ->with('success', 'Booking berhasil dibatalkan.');
     }
 }

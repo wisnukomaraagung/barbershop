@@ -1,74 +1,47 @@
-<x-guest-layout>
-    <div class="mb-6 text-center space-y-1">
-        <h2 class="font-serif-vintage text-2xl font-bold text-slate-900">Selamat Datang Kembali</h2>
-        <p class="text-xs text-slate-500">Masuk ke akun Anda untuk melakukan reservasi & cek poin loyalty.</p>
-    </div>
+<x-guest-layout title="Masuk">
+    <h1 class="text-xl font-bold text-primary text-center">Masuk ke Akun Anda</h1>
+    <p class="text-sm text-warmgray-600 text-center mt-1 mb-6">Silakan masuk untuk melakukan reservasi</p>
 
-    <!-- Session Status -->
-    <x-auth-session-status class="mb-4" :status="session('status')" />
+    @if (session('status'))
+        <p class="mb-4 text-sm text-green-600">{{ session('status') }}</p>
+    @endif
 
     <form method="POST" action="{{ route('login') }}" class="space-y-4">
         @csrf
-
-        <!-- Email Address -->
         <div>
-            <label for="email" class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
-            <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="username"
-                class="w-full bg-white border border-slate-300 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-steel-500 focus:ring-2 focus:ring-steel-500/20 transition-colors">
-            <x-input-error :messages="$errors->get('email')" class="mt-1 text-xs text-rose-600" />
+            <label for="email" class="block text-sm font-medium text-primary mb-1">Email</label>
+            <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus
+                class="w-full rounded-lg border-warmgray-200 bg-warmgray-50 focus:border-primary focus:ring-primary @error('email') border-red-400 @enderror"
+                placeholder="nama@email.com">
+            @error('email') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
         </div>
 
-        <!-- Password -->
         <div>
-            <div class="flex items-center justify-between mb-1">
-                <label for="password" class="block text-xs font-semibold text-slate-700">Password</label>
-                @if (Route::has('password.request'))
-                    <a class="text-xs text-steel-600 hover:text-steel-700 font-medium" href="{{ route('password.request') }}">
-                        Lupa password?
-                    </a>
-                @endif
-            </div>
-            <input id="password" type="password" name="password" required autocomplete="current-password"
-                class="w-full bg-white border border-slate-300 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-steel-500 focus:ring-2 focus:ring-steel-500/20 transition-colors">
-            <x-input-error :messages="$errors->get('password')" class="mt-1 text-xs text-rose-600" />
+            <label for="password" class="block text-sm font-medium text-primary mb-1">Password</label>
+            <input id="password" type="password" name="password" required
+                class="w-full rounded-lg border-warmgray-200 bg-warmgray-50 focus:border-primary focus:ring-primary @error('password') border-red-400 @enderror"
+                placeholder="••••••••">
+            @error('password') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
         </div>
 
-        <!-- Remember Me -->
-        <div class="flex items-center justify-between pt-1">
-            <label for="remember_me" class="inline-flex items-center cursor-pointer">
-                <input id="remember_me" type="checkbox" class="w-4 h-4 rounded bg-white border-slate-300 text-steel-600 focus:ring-steel-500" name="remember">
-                <span class="ms-2 text-xs text-slate-600">Ingat Saya</span>
-            </label>
-        </div>
+        <label class="flex items-center gap-2 text-sm text-warmgray-700 select-none">
+            <input type="checkbox" name="remember" class="rounded border-warmgray-300 text-primary focus:ring-primary">
+            Ingat saya
+        </label>
 
-        <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-steel-500 to-steel-600 hover:from-steel-600 hover:to-steel-700 text-white font-bold text-sm shadow-lg shadow-steel-500/25 transition-all hover:scale-[1.01]">
-            Masuk ke Akun
+        @error('email') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-primary hover:bg-primary-dark text-white font-semibold transition-colors">
+            Masuk
         </button>
-
-        <div class="text-center pt-2">
-            <span class="text-xs text-slate-500">Belum punya akun?</span>
-            <a href="{{ route('register') }}" class="text-xs font-semibold text-steel-600 hover:underline ms-1">
-                Daftar Sekarang
-            </a>
-        </div>
     </form>
 
-    <!-- Demo Accounts Info -->
-    <div class="mt-6 pt-5 border-t border-slate-200 text-[11px] space-y-2">
-        <span class="text-slate-500 font-semibold block uppercase tracking-wider text-[10px]">Akun Demo untuk Pengujian:</span>
-        <div class="p-3 rounded-xl bg-steel-50/70 border border-steel-100 space-y-1">
-            <div class="flex justify-between">
-                <span class="text-slate-600">Admin/Owner:</span>
-                <span class="font-mono font-semibold text-steel-700">admin@barbershop.com</span>
-            </div>
-            <div class="flex justify-between">
-                <span class="text-slate-600">Customer Normal:</span>
-                <span class="font-mono text-slate-700">customer@barbershop.com</span>
-            </div>
-            <div class="flex justify-between pt-1 border-t border-steel-100">
-                <span class="text-slate-500">Password semua akun:</span>
-                <span class="font-mono font-bold text-slate-900">password</span>
-            </div>
-        </div>
+    <div class="flex flex-col gap-2 mt-6 text-sm text-center">
+        <a href="{{ route('password.request') }}" class="text-warmgray-600 hover:text-primary">Lupa password?</a>
+        <p class="text-warmgray-600">
+            Belum punya akun?
+            <a href="{{ route('register') }}" class="font-semibold text-accent hover:text-accent-hover">Daftar sekarang</a>
+        </p>
+        <a href="{{ route('home') }}" class="text-warmgray-500 hover:text-primary mt-2">&larr; Kembali ke beranda</a>
     </div>
 </x-guest-layout>

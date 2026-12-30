@@ -1,167 +1,120 @@
-<x-customer-layout title="Riwayat Booking Saya - Vintage Blade Barbershop">
-    <div class="py-12 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-        <!-- Header -->
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+<x-customer-layout title="Riwayat Booking Saya">
+
+<section class="py-8 sm:py-12">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-8">
             <div>
-                <span class="text-xs font-bold uppercase tracking-widest text-steel-600">Panel Pelanggan</span>
-                <h1 class="font-serif-vintage text-3xl font-bold text-slate-900 mt-1">Riwayat Booking Saya</h1>
-                <p class="text-sm text-slate-600">Pantau status reservasi dan akumulasi kunjungan loyalty Anda.</p>
+                <h1 class="text-2xl font-bold text-primary">Riwayat Booking Saya</h1>
+                <p class="text-sm text-warmgray-600 mt-1">Semua reservasi Anda beserta statusnya.</p>
             </div>
-            <a href="{{ route('customer.booking.create') }}" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-steel-500 hover:bg-steel-600 text-white font-bold text-sm shadow-lg shadow-steel-500/20 transition-all hover:scale-105 active:scale-95">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
-                Booking Baru
+            <a href="{{ route('customer.booking.create') }}"
+               class="px-5 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-white font-bold text-sm transition-colors whitespace-nowrap">
+                + Booking Baru
             </a>
         </div>
 
-        <!-- Loyalty Progress Card -->
-        <div class="rounded-3xl bg-gradient-to-r from-steel-600 via-steel-700 to-steel-800 text-white p-6 sm:p-8 shadow-xl shadow-steel-900/10 relative overflow-hidden">
-            <div class="absolute -right-8 -bottom-8 w-48 h-48 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
-
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center relative z-10">
-                <div class="md:col-span-8 space-y-3">
-                    <div class="flex items-center gap-2">
-                        <span class="p-1.5 rounded-lg bg-white/15 text-white text-sm">🎖️</span>
-                        <h2 class="font-serif-vintage text-lg font-bold text-white tracking-wide">VINTAGE REWARD PROGRAM</h2>
-                        @if($loyaltyStatus['is_eligible'])
-                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-white text-steel-700 uppercase animate-pulse">
-                                Diskon Aktif
-                            </span>
-                        @endif
-                    </div>
-
-                    @if($loyaltyStatus['is_eligible'])
-                        <p class="text-sm text-steel-50 font-medium leading-relaxed">
-                            🎉 <strong>Selamat! Anda berhak atas diskon {{ $loyaltyStatus['percentage'] }}%</strong> pada reservasi berikutnya. Diskon akan otomatis memotong total bayar saat Anda melakukan booking.
+        {{-- Kartu loyalitas --}}
+        <div class="card p-5 mb-8">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+                <div class="flex-1">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <p class="text-sm font-semibold text-primary">Progres Menuju Diskon</p>
+                        <p class="text-xs font-medium text-warmgray-600">
+                            {{ $statusLoyalitas['progres_kunjungan'] }} dari {{ $statusLoyalitas['kelipatan'] }} kunjungan
                         </p>
-                    @else
-                        <p class="text-sm text-steel-100 leading-relaxed">
-                            Saat ini Anda telah menyelesaikan <strong class="text-white">{{ $loyaltyStatus['current_visits'] }}</strong> kunjungan.
-                            Tersisa <strong class="text-white underline decoration-steel-300">{{ $loyaltyStatus['visits_needed'] }} kali kunjungan lagi</strong> untuk mendapatkan diskon sebesar <strong class="text-white">{{ $loyaltyStatus['percentage'] }}%</strong>!
-                        </p>
-                    @endif
-
-                    <!-- Progress Bar -->
-                    <div class="space-y-1.5 pt-2">
-                        <div class="flex justify-between text-xs text-steel-100">
-                            <span>Progress Kunjungan: {{ $loyaltyStatus['current_visits'] }} / {{ $loyaltyStatus['interval'] }}</span>
-                            <span>{{ $loyaltyStatus['progress_percentage'] }}%</span>
-                        </div>
-                        <div class="w-full bg-steel-900/40 rounded-full h-3 overflow-hidden p-0.5">
-                            <div class="bg-white h-2 rounded-full transition-all duration-500" style="width: {{ $loyaltyStatus['progress_percentage'] }}%"></div>
-                        </div>
                     </div>
-                </div>
-
-                <div class="md:col-span-4 flex flex-col items-center justify-center p-4 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-sm text-center">
-                    <span class="text-xs text-steel-100 uppercase tracking-wider font-semibold">Total Kunjungan</span>
-                    <span class="font-serif-vintage text-4xl font-bold text-white mt-1">{{ $customer->visit_count }}</span>
-                    <span class="text-[11px] text-steel-200 mt-1">Selesai Cukur</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Payment Info Banner -->
-        <div class="rounded-2xl bg-steel-50 border border-steel-200 p-4 flex items-start sm:items-center gap-3">
-            <span class="text-steel-600 text-lg">💡</span>
-            <div class="text-sm">
-                <span class="text-steel-700 font-bold block sm:inline">Informasi Pembayaran: </span>
-                <span class="text-slate-600">Pembayaran layanan dilakukan secara langsung (Tunai/QRIS/Debit) di kasir barbershop setelah pangkas rambut selesai. Tunjukkan <strong class="text-slate-900">Bukti Booking</strong> saat kedatangan.</span>
-            </div>
-        </div>
-
-        <!-- Bookings List Table -->
-        <div class="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm">
-            <div class="p-6 border-b border-slate-200 flex items-center justify-between">
-                <h2 class="font-serif-vintage text-lg font-bold text-slate-900">Daftar Riwayat Reservasi</h2>
-                <span class="text-xs text-slate-500">Total: {{ $bookings->total() }} Booking</span>
-            </div>
-
-            @if($bookings->isEmpty())
-                <div class="p-12 text-center space-y-4">
-                    <div class="w-16 h-16 mx-auto rounded-full bg-steel-50 text-steel-600 border border-steel-100 flex items-center justify-center text-2xl">
-                        ✂
+                    <div class="h-2.5 bg-warmgray-200 rounded-full overflow-hidden">
+                        @php
+                            $persen = min(100, (int) round($statusLoyalitas['progres_kunjungan'] / max(1, $statusLoyalitas['kelipatan']) * 100));
+                        @endphp
+                        <div class="h-full bg-accent rounded-full transition-all" style="width: {{ $persen }}%"></div>
                     </div>
-                    <h3 class="text-base font-bold text-slate-900">Belum Ada Riwayat Booking</h3>
-                    <p class="text-sm text-slate-500 max-w-sm mx-auto">
-                        Anda belum pernah melakukan booking jadwal pangkas rambut di The Vintage Blade.
+                    <p class="text-xs text-warmgray-500 mt-1.5">
+                        Total kunjungan selesai: {{ $statusLoyalitas['total_kunjungan'] }} &middot;
+                        Diskon {{ $statusLoyalitas['persen_diskon'] }}% setiap {{ $statusLoyalitas['kelipatan'] }} kunjungan.
                     </p>
-                    <a href="{{ route('customer.booking.create') }}" class="inline-block px-6 py-2.5 rounded-xl bg-steel-500 text-white text-xs font-bold hover:bg-steel-600 transition-colors">
-                        Booking Pertama Anda Sekarang
-                    </a>
                 </div>
-            @else
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm text-slate-600">
-                        <thead class="bg-slate-50 text-xs text-slate-500 uppercase tracking-wider border-b border-slate-200">
-                            <tr>
-                                <th class="py-4 px-6">Kode Booking</th>
-                                <th class="py-4 px-6">Layanan</th>
-                                <th class="py-4 px-6">Kapster</th>
-                                <th class="py-4 px-6">Tanggal & Jam</th>
-                                <th class="py-4 px-6">Total Bayar</th>
-                                <th class="py-4 px-6">Status</th>
-                                <th class="py-4 px-6 text-right">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100">
-                            @foreach($bookings as $booking)
-                                <tr class="hover:bg-steel-50/40 transition-colors">
-                                    <td class="py-4 px-6 font-mono text-xs font-bold text-steel-600">
-                                        {{ $booking->booking_code }}
-                                    </td>
-                                    <td class="py-4 px-6">
-                                        <span class="font-semibold text-slate-900 block">{{ $booking->layanan->name }}</span>
-                                        <span class="text-xs text-slate-500">⏱ {{ $booking->layanan->duration_minutes }} Menit</span>
-                                    </td>
-                                    <td class="py-4 px-6">
-                                        @if($booking->kapster)
-                                            <span class="text-slate-700 font-medium">{{ $booking->kapster->name }}</span>
-                                        @else
-                                            <span class="text-slate-400 italic">Siapa Saja</span>
-                                        @endif
-                                    </td>
-                                    <td class="py-4 px-6">
-                                        <span class="text-slate-900 font-medium block">{{ $booking->booking_date->isoFormat('D MMM Y') }}</span>
-                                        <span class="text-xs text-slate-500">{{ substr($booking->booking_time, 0, 5) }} - {{ substr($booking->end_time, 0, 5) }} WIB</span>
-                                    </td>
-                                    <td class="py-4 px-6">
-                                        <span class="font-bold text-steel-700 block">{{ $booking->formatted_total_price }}</span>
-                                        @if($booking->discount_applied)
-                                            <span class="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
-                                                🎁 Diskon Loyalty Dipakai
-                                            </span>
-                                        @endif
-                                    </td>
-                                    <td class="py-4 px-6">
-                                        <span class="inline-flex px-3 py-1 rounded-full text-xs font-semibold {{ $booking->status_badge_class }}">
-                                            {{ $booking->status }}
-                                        </span>
-                                    </td>
-                                    <td class="py-4 px-6 text-right">
-                                        <div class="flex items-center justify-end gap-3">
-                                            <a href="{{ route('customer.bookings.show', $booking) }}" class="text-xs text-steel-600 hover:text-steel-700 font-semibold hover:underline">
-                                                Lihat Bukti
-                                            </a>
-                                            @if($booking->status === 'Menunggu Konfirmasi')
-                                                <form method="POST" action="{{ route('customer.bookings.cancel', $booking) }}" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan booking ini?')">
-                                                    @csrf
-                                                    <button type="submit" class="text-xs text-rose-600 hover:text-rose-700 font-semibold hover:underline">
-                                                        Batalkan
-                                                    </button>
-                                                </form>
-                                            @endif
-                                        </div>
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                <div class="flex-shrink-0">
+                    @if($statusLoyalitas['eligible'])
+                        <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-green-100 border border-green-300 text-green-800 text-xs font-bold">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                            Anda berhak diskon {{ $statusLoyalitas['persen_diskon'] }}%
+                        </span>
+                    @else
+                        <span class="inline-block px-3 py-2 rounded-xl bg-warmgray-100 border border-warmgray-200 text-warmgray-600 text-xs font-semibold">
+                            Sisa {{ $statusLoyalitas['sisa_kunjungan'] }} kunjungan lagi
+                        </span>
+                    @endif
                 </div>
-
-                <div class="p-6 border-t border-slate-200">
-                    {{ $bookings->links() }}
-                </div>
-            @endif
+            </div>
         </div>
+
+        {{-- Daftar booking --}}
+        @if($bookings->isEmpty())
+            <div class="card p-10 text-center">
+                <p class="text-warmgray-600 text-sm mb-4">Anda belum memiliki reservasi.</p>
+                <a href="{{ route('customer.booking.create') }}"
+                   class="inline-block px-6 py-3 rounded-xl bg-primary hover:bg-primary-dark text-white font-semibold text-sm transition-colors">
+                    Buat Booking Pertama
+                </a>
+            </div>
+        @else
+            <div class="space-y-3">
+                @foreach($bookings as $booking)
+                    <div class="card p-4 sm:p-5">
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="font-mono text-xs font-bold text-primary bg-warmgray-100 border border-warmgray-200 px-1.5 py-0.5 rounded">{{ $booking->kode_booking }}</span>
+                                    <span class="text-primary font-bold text-sm">{{ $booking->tanggal->format('d/m/Y') }}</span>
+                                    <span class="text-warmgray-500 text-sm">&middot; {{ substr($booking->jam_mulai, 0, 5) }}–{{ substr($booking->jam_selesai, 0, 5) }}</span>
+                                    <span class="{{ $booking->badge_class }}">{{ $booking->label_status }}</span>
+                                </div>
+                                <p class="text-sm text-warmgray-700 mt-1.5">
+                                    <span class="font-medium">{{ $booking->layanan->nama }}</span>
+                                    bersama Kapster <span class="font-medium">{{ $booking->kapster->nama }}</span>
+                                </p>
+                                <p class="text-sm mt-1">
+                                    @if($booking->pakai_diskon)
+                                        <span class="text-warmgray-400 line-through">{{ $booking->harga_awal_format }}</span>
+                                        <span class="font-bold text-accent ml-1.5">{{ $booking->harga_akhir_format }}</span>
+                                        <span class="text-xs text-green-700 ml-1">(diskon {{ rtrim(rtrim(number_format($booking->diskon_persen, 2), '0'), '.') }}%)</span>
+                                    @else
+                                        <span class="font-bold text-primary">{{ $booking->harga_akhir_format }}</span>
+                                    @endif
+                                </p>
+                            </div>
+                            <div class="flex items-center gap-2 flex-shrink-0">
+                                @if($booking->bisaLihatBukti())
+                                    <a href="{{ route('customer.bookings.bukti', $booking) }}"
+                                       class="px-4 py-2 rounded-lg bg-primary hover:bg-primary-dark text-white text-xs font-bold transition-colors">
+                                        Bukti
+                                    </a>
+                                @endif
+                                <a href="{{ route('customer.bookings.show', $booking) }}"
+                                   class="px-4 py-2 rounded-lg bg-white border border-warmgray-200 text-warmgray-600 hover:bg-warmgray-50 text-xs font-semibold transition-colors">
+                                    Detail
+                                </a>
+                                @if($booking->bisaDibatalkanPelanggan())
+                                    <form method="POST" action="{{ route('customer.bookings.cancel', $booking) }}"
+                                          onsubmit="return confirm('Yakin ingin membatalkan booking ini?');">
+                                        @csrf
+                                        <button type="submit"
+                                                class="px-4 py-2 rounded-lg bg-red-50 border border-red-200 text-red-600 hover:bg-red-100 text-xs font-semibold transition-colors">
+                                            Batalkan
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+
+            <div class="mt-6">{{ $bookings->links() }}</div>
+        @endif
     </div>
+</section>
+
 </x-customer-layout>

@@ -8,19 +8,22 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('kapster_schedules', function (Blueprint $table) {
+        // jadwal_kapster: kapster_id, hari (0=Minggu..6=Sabtu), jam_mulai, jam_selesai, aktif
+        Schema::create('jadwal_kapster', function (Blueprint $table) {
             $table->id();
             $table->foreignId('kapster_id')->constrained('kapsters')->cascadeOnDelete();
-            $table->tinyInteger('day_of_week'); // 0=Sunday, 1=Monday, ..., 6=Saturday
-            $table->time('start_time');
-            $table->time('end_time');
-            $table->boolean('is_off')->default(false);
+            $table->tinyInteger('hari'); // 0=Minggu, 1=Senin, ..., 6=Sabtu
+            $table->time('jam_mulai');
+            $table->time('jam_selesai');
+            $table->boolean('aktif')->default(true); // false = libur
             $table->timestamps();
+
+            $table->unique(['kapster_id', 'hari']);
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('kapster_schedules');
+        Schema::dropIfExists('jadwal_kapster');
     }
 };

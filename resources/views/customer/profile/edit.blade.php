@@ -1,71 +1,82 @@
-<x-customer-layout title="Profil Saya - Vintage Blade Barbershop">
-    <div class="py-12 max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <div>
-            <span class="text-xs font-bold uppercase tracking-widest text-steel-600">Pengaturan Akun</span>
-            <h1 class="font-serif-vintage text-3xl font-bold text-slate-900 mt-1">Profil Saya</h1>
-            <p class="text-sm text-slate-600">Kelola informasi data diri dan nomor kontak untuk kemudahan reservasi.</p>
+<x-customer-layout title="Profil Saya">
+
+<section class="py-8 sm:py-12">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+
+        <h1 class="text-2xl font-bold text-primary mb-1">Profil Saya</h1>
+        <p class="text-sm text-warmgray-600 mb-8">Kelola data akun dan informasi pribadi Anda.</p>
+
+        {{-- Statistik loyalitas --}}
+        <div class="card p-5 mb-8 flex flex-col sm:flex-row sm:items-center gap-4">
+            <div class="flex-1">
+                <p class="text-sm font-semibold text-primary mb-1">Total Kunjungan Selesai</p>
+                <p class="text-3xl font-bold text-accent">{{ $customer->total_kunjungan }}</p>
+            </div>
+            <div class="flex-1 border-t sm:border-t-0 sm:border-l border-warmgray-200 sm:pl-6 pt-3 sm:pt-0">
+                <p class="text-sm font-semibold text-primary mb-1">Progres Diskon Berikutnya</p>
+                <p class="text-sm text-warmgray-600">{{ $customer->progres_kunjungan }} kunjungan tercatat berjalan</p>
+            </div>
         </div>
 
-        <form method="POST" action="{{ route('customer.profile.update') }}" class="bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 shadow-xl shadow-steel-900/5 space-y-6">
+        @if($errors->any())
+            <div class="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm">
+                <ul class="list-disc list-inside space-y-1">
+                    @foreach($errors->all() as $err)
+                        <li>{{ $err }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        <form method="POST" action="{{ route('customer.profile.update') }}" class="card p-6 sm:p-8 space-y-5">
             @csrf
             @method('PATCH')
 
-            <!-- Name -->
             <div>
-                <label for="name" class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap</label>
-                <input type="text" id="name" name="name" value="{{ old('name', $user->name) }}" required
-                    class="w-full bg-white border border-slate-300 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-steel-500 focus:ring-2 focus:ring-steel-500/20 transition-colors">
-                @error('name')
-                    <span class="text-xs text-rose-600 mt-1 block">{{ $message }}</span>
-                @enderror
+                <label for="name" class="block text-sm font-medium text-primary mb-1">Nama Lengkap</label>
+                <input id="name" type="text" name="name" value="{{ old('name', $user->name) }}" required
+                    class="w-full rounded-lg border-warmgray-200 bg-warmgray-50 focus:border-primary focus:ring-primary">
+                @error('name') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
             </div>
 
-            <!-- Email -->
             <div>
-                <label for="email" class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
-                <input type="email" id="email" name="email" value="{{ old('email', $user->email) }}" required
-                    class="w-full bg-white border border-slate-300 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-steel-500 focus:ring-2 focus:ring-steel-500/20 transition-colors">
-                @error('email')
-                    <span class="text-xs text-rose-600 mt-1 block">{{ $message }}</span>
-                @enderror
+                <label for="email" class="block text-sm font-medium text-primary mb-1">Email</label>
+                <input id="email" type="email" name="email" value="{{ old('email', $user->email) }}" required
+                    class="w-full rounded-lg border-warmgray-200 bg-warmgray-50 focus:border-primary focus:ring-primary">
+                @error('email') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
             </div>
 
-            <!-- Phone Number -->
             <div>
-                <label for="phone" class="block text-xs font-semibold text-slate-700 mb-1">Nomor WhatsApp / HP</label>
-                <input type="text" id="phone" name="phone" value="{{ old('phone', $customer->phone) }}" placeholder="Contoh: 081234567890"
-                    class="w-full bg-white border border-slate-300 rounded-xl px-4 py-3 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-steel-500 focus:ring-2 focus:ring-steel-500/20 transition-colors">
-                <span class="text-[11px] text-slate-500 mt-1 block">Nomor ini digunakan untuk konfirmasi reservasi dan pengingat jadwal cukur.</span>
-                @error('phone')
-                    <span class="text-xs text-rose-600 mt-1 block">{{ $message }}</span>
-                @enderror
+                <label for="no_hp" class="block text-sm font-medium text-primary mb-1">No. HP</label>
+                <input id="no_hp" type="tel" name="no_hp" value="{{ old('no_hp', $customer->no_hp) }}"
+                    class="w-full rounded-lg border-warmgray-200 bg-warmgray-50 focus:border-primary focus:ring-primary"
+                    placeholder="08xxxxxxxxxx">
+                @error('no_hp') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
             </div>
 
-            <!-- Password Section -->
-            <div class="pt-4 border-t border-slate-200 space-y-4">
-                <h3 class="text-sm font-semibold text-slate-900">Ganti Password (Kosongkan jika tidak ingin mengubah)</h3>
-
-                <div>
-                    <label for="password" class="block text-xs font-semibold text-slate-700 mb-1">Password Baru</label>
-                    <input type="password" id="password" name="password" autocomplete="new-password"
-                        class="w-full bg-white border border-slate-300 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-steel-500 focus:ring-2 focus:ring-steel-500/20 transition-colors">
-                    @error('password')
-                        <span class="text-xs text-rose-600 mt-1 block">{{ $message }}</span>
-                    @enderror
-                </div>
-
-                <div>
-                    <label for="password_confirmation" class="block text-xs font-semibold text-slate-700 mb-1">Konfirmasi Password Baru</label>
-                    <input type="password" id="password_confirmation" name="password_confirmation" autocomplete="new-password"
-                        class="w-full bg-white border border-slate-300 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-steel-500 focus:ring-2 focus:ring-steel-500/20 transition-colors">
+            <div class="pt-2 border-t border-warmgray-100">
+                <p class="text-sm font-semibold text-primary mb-3">Ubah Password <span class="font-normal text-warmgray-500">(kosongkan bila tidak ingin mengganti)</span></p>
+                <div class="space-y-4">
+                    <div>
+                        <label for="password" class="block text-sm font-medium text-primary mb-1">Password Baru</label>
+                        <input id="password" type="password" name="password"
+                            class="w-full rounded-lg border-warmgray-200 bg-warmgray-50 focus:border-primary focus:ring-primary">
+                        @error('password') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label for="password_confirmation" class="block text-sm font-medium text-primary mb-1">Ulangi Password Baru</label>
+                        <input id="password_confirmation" type="password" name="password_confirmation"
+                            class="w-full rounded-lg border-warmgray-200 bg-warmgray-50 focus:border-primary focus:ring-primary">
+                    </div>
                 </div>
             </div>
 
-            <div class="pt-4">
-                <button type="submit" class="w-full sm:w-auto px-8 py-3 rounded-xl bg-steel-500 hover:bg-steel-600 text-white font-bold text-sm shadow-lg shadow-steel-500/20 transition-all hover:scale-105 active:scale-95">
-                    Simpan Perubahan
-                </button>
-            </div>
+            <button type="submit"
+                    class="w-full sm:w-auto px-8 py-3 rounded-xl bg-accent hover:bg-accent-hover text-white font-bold text-sm transition-colors">
+                Simpan Perubahan
+            </button>
         </form>
     </div>
+</section>
+
 </x-customer-layout>

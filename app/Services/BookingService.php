@@ -4,11 +4,12 @@ namespace App\Services;
 
 use App\Models\Booking;
 use App\Models\Customer;
+use App\Models\JadwalKapster;
 use App\Models\Kapster;
-use App\Models\KapsterSchedule;
 use App\Models\Keuangan;
 use App\Models\Layanan;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -19,41 +20,51 @@ class BookingService
     ) {}
 
     /**
-     * Check if a kapster is available on date and time window.
+     * Cek apakah rentang waktu bentrok dengan daftar booking aktif yang sudah dimuat.
      */
-    public function isKapsterAvailable(int $kapsterId, string $date, string $startTime, string $endTime, ?int $ignoreBookingId = null): bool
+    private function hasSlotConflict(Collection $activeBookings, string $jamMulai, string $jamSelesai): bool
     {
-        $carbonDate = Carbon::parse($date);
-        $dayOfWeek = $carbonDate->dayOfWeek; // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
+        return $activeBookings->contains(
+            fn (Booking $booking): bool => $booking->jam_mulai < $jamSelesai && $booking->jam_selesai > $jamMulai
+        );
+    }
 
-        // Check working schedule
-        $schedule = KapsterSchedule::query()
-            ->where('kapster_id', $kapsterId)
-            ->where('day_of_week', $dayOfWeek)
+    /**
+     * Cek apakah kapster tersedia pada tanggal + rentang waktu tertentu.
+     * Digunakan baik untuk validasi server-side maupun pengecekan tunggal.
+     */
+    public function isKapsterTersedia(
+        int $kapsterId,
+        string $tanggal,
+        string $jamMulai,
+        string $jamSelesai,
+        ?int $ignoreBookingId = null
+    ): bool {
+        $carbonDate = Carbon::parse($tanggal);
+        $hari = $carbonDate->dayOfWeek; // 0=Minggu ... 6=Sabtu
+
+        // Cek jadwal kerja
+        $jadwal = JadwalKapster::where('kapster_id', $kapsterId)
+            ->where('hari', $hari)
             ->first();
 
-        if (! $schedule || $schedule->is_off) {
+        if (! $jadwal || ! $jadwal->aktif) {
             return false;
         }
 
-        $schedStart = Carbon::parse($schedule->start_time)->format('H:i:s');
-        $schedEnd = Carbon::parse($schedule->end_time)->format('H:i:s');
-        $checkStart = Carbon::parse($startTime)->format('H:i:s');
-        $checkEnd = Carbon::parse($endTime)->format('H:i:s');
-
-        if ($checkStart < $schedStart || $checkEnd > $schedEnd) {
+        // Waktu slot harus dalam jam kerja kapster
+        if ($jamMulai < $jadwal->jam_mulai || $jamSelesai > $jadwal->jam_selesai) {
             return false;
         }
 
-        // Check overlapping bookings
-        $query = Booking::query()
-            ->where('kapster_id', $kapsterId)
-            ->where('booking_date', $date)
-            ->whereIn('status', ['Menunggu Konfirmasi', 'Terkonfirmasi', 'Selesai'])
-            ->where(function ($q) use ($checkStart, $checkEnd) {
-                // Overlap: existing booking starts before our end, and ends after our start
-                $q->where('booking_time', '<', $checkEnd)
-                    ->where('end_time', '>', $checkStart);
+        // Cek bentrok dengan booking aktif (Menunggu Konfirmasi & Terkonfirmasi memblokir slot)
+        $query = Booking::where('kapster_id', $kapsterId)
+            ->whereDate('tanggal', $carbonDate->toDateString())
+            ->whereIn('status', ['menunggu_konfirmasi', 'terkonfirmasi'])
+            ->where(function ($q) use ($jamMulai, $jamSelesai) {
+                // Overlap: booking existing mulai sebelum slot selesai DAN selesai setelah slot mulai
+                $q->where('jam_mulai', '<', $jamSelesai)
+                    ->where('jam_selesai', '>', $jamMulai);
             });
 
         if ($ignoreBookingId) {
@@ -64,152 +75,211 @@ class BookingService
     }
 
     /**
-     * Find an available kapster for a time window, or return null if none available.
+     * Buat array slot waktu (interval 30 menit) untuk kapster + layanan + tanggal.
+     * Memuat jadwal dan booking aktif sekaligus (2 query) agar cepat.
      */
-    public function findAvailableKapster(string $date, string $startTime, string $endTime): ?Kapster
+    public function getSlotTersedia(string $tanggal, int $durasiMenit, int $kapsterId): array
     {
-        $activeKapsters = Kapster::query()->where('is_active', true)->get();
+        $carbonDate = Carbon::parse($tanggal);
+        $hari = $carbonDate->dayOfWeek;
 
-        foreach ($activeKapsters as $kapster) {
-            if ($this->isKapsterAvailable($kapster->id, $date, $startTime, $endTime)) {
-                return $kapster;
-            }
+        $jadwal = JadwalKapster::where('kapster_id', $kapsterId)
+            ->where('hari', $hari)
+            ->first();
+
+        if (! $jadwal || ! $jadwal->aktif) {
+            return [];
         }
 
-        return null;
-    }
+        $activeBookings = Booking::where('kapster_id', $kapsterId)
+            ->whereDate('tanggal', $carbonDate->toDateString())
+            ->whereIn('status', ['menunggu_konfirmasi', 'terkonfirmasi'])
+            ->get(['jam_mulai', 'jam_selesai']);
 
-    /**
-     * Generate available time slots for a given date, duration, and kapster choice.
-     *
-     * @return array<array{time: string, label: string, is_available: bool}>
-     */
-    public function getAvailableSlots(string $date, int $durationMinutes, ?int $kapsterId = null): array
-    {
-        $carbonDate = Carbon::parse($date);
-        $today = Carbon::today();
-        $isToday = $carbonDate->isToday();
-        $currentTime = Carbon::now()->format('H:i:s');
-
-        // Business hours: 09:00 to 20:30 (slots spaced every 30 mins)
+        $isHariIni = $carbonDate->isToday();
+        $sekarang = Carbon::now();
         $slots = [];
-        $slotStart = Carbon::parse('09:00:00');
-        $closingTime = Carbon::parse('21:00:00');
+        $cursor = Carbon::parse($carbonDate->toDateString().' '.$jadwal->jam_mulai);
+        $batasTutup = Carbon::parse($carbonDate->toDateString().' '.$jadwal->jam_selesai);
 
-        while ($slotStart->copy()->addMinutes($durationMinutes)->lte($closingTime)) {
-            $timeStr = $slotStart->format('H:i:s');
-            $endTimeStr = $slotStart->copy()->addMinutes($durationMinutes)->format('H:i:s');
-            $label = $slotStart->format('H:i').' - '.$slotStart->copy()->addMinutes($durationMinutes)->format('H:i');
+        while ($cursor->copy()->addMinutes($durasiMenit)->lte($batasTutup)) {
+            $mulai = $cursor->format('H:i:s');
+            $selesai = $cursor->copy()->addMinutes($durasiMenit)->format('H:i:s');
+            $labelMulai = $cursor->format('H:i');
 
-            // If today and time has passed, slot is not available
-            if ($isToday && $timeStr <= $currentTime) {
+            // Jika hari ini dan waktu sudah lewat, tidak tersedia
+            if ($isHariIni && $cursor->lte($sekarang)) {
                 $slots[] = [
-                    'time' => $slotStart->format('H:i'),
-                    'label' => $label,
+                    'jam_mulai' => $labelMulai,
                     'is_available' => false,
-                    'reason' => 'Waktu telah berlalu',
+                    'alasan' => 'Waktu sudah lewat',
                 ];
-                $slotStart->addMinutes(30);
+                $cursor->addMinutes(30);
 
                 continue;
             }
 
-            $available = false;
-            if ($kapsterId) {
-                $available = $this->isKapsterAvailable($kapsterId, $date, $timeStr, $endTimeStr);
-            } else {
-                $available = ($this->findAvailableKapster($date, $timeStr, $endTimeStr) !== null);
-            }
+            $tersedia = ! $this->hasSlotConflict($activeBookings, $mulai, $selesai);
 
             $slots[] = [
-                'time' => $slotStart->format('H:i'),
-                'label' => $label,
-                'is_available' => $available,
-                'reason' => $available ? 'Tersedia' : 'Penuh / Libur',
+                'jam_mulai' => $labelMulai,
+                'is_available' => $tersedia,
+                'alasan' => $tersedia ? '' : 'Sudah dipesan / libur',
             ];
 
-            $slotStart->addMinutes(30);
+            $cursor->addMinutes(30);
         }
 
         return $slots;
     }
 
     /**
-     * Create a booking with loyalty discount computation.
+     * Generate kode booking unik dengan format EP-YYYYMMDD-XXXX
+     * (tanggal reservasi + 4 digit acak). Cek keunikan di database.
      */
-    public function createBooking(Customer $customer, Layanan $layanan, string $date, string $startTime, ?int $kapsterId = null, ?string $notes = null): Booking
+    public function generateKodeBooking(string $tanggal): string
     {
-        $duration = $layanan->duration_minutes;
-        $endTime = Carbon::parse($startTime)->addMinutes($duration)->format('H:i:s');
+        $prefix = 'EP-'.Carbon::parse($tanggal)->format('Ymd').'-';
 
-        // Determine Kapster
-        $assignedKapsterId = $kapsterId;
-        if (! $assignedKapsterId) {
-            $available = $this->findAvailableKapster($date, $startTime, $endTime);
-            if (! $available) {
-                throw new \InvalidArgumentException('Maaf, tidak ada kapster yang tersedia pada jam dan tanggal tersebut.');
-            }
-            $assignedKapsterId = $available->id;
-        } else {
-            if (! $this->isKapsterAvailable($assignedKapsterId, $date, $startTime, $endTime)) {
-                throw new \InvalidArgumentException('Maaf, kapster yang dipilih tidak tersedia pada jadwal tersebut (bentrok / libur).');
-            }
+        do {
+            $kode = $prefix.strtoupper(Str::random(4));
+        } while (Booking::where('kode_booking', $kode)->exists());
+
+        return $kode;
+    }
+
+    /**
+     * Buat booking baru dengan validasi bentrok (dalam transaction + row lock).
+     * Throws \RuntimeException jika slot sudah terisi.
+     */
+    public function buatBooking(
+        Customer $customer,
+        Layanan $layanan,
+        Kapster $kapster,
+        string $tanggal,
+        string $jamMulai
+    ): Booking {
+        if (! $layanan->aktif) {
+            throw new \RuntimeException('Layanan yang dipilih tidak aktif.');
         }
 
-        // Calculate Pricing & Loyalty Discount
-        $discountInfo = $this->loyaltyService->calculateDiscount($customer, (float) $layanan->price);
+        if (! $kapster->aktif) {
+            throw new \RuntimeException('Kapster yang dipilih tidak aktif.');
+        }
 
-        // Generate Booking Code
-        $code = 'BOK-'.Carbon::parse($date)->format('Ymd').'-'.strtoupper(Str::random(4));
+        $tanggalMulai = Carbon::parse($tanggal.' '.$jamMulai);
 
-        return Booking::create([
-            'booking_code' => $code,
-            'customer_id' => $customer->id,
-            'kapster_id' => $assignedKapsterId,
-            'layanan_id' => $layanan->id,
-            'booking_date' => $date,
-            'booking_time' => Carbon::parse($startTime)->format('H:i:s'),
-            'end_time' => $endTime,
-            'original_price' => $layanan->price,
-            'discount_amount' => $discountInfo['discount_amount'],
-            'total_price' => $discountInfo['total_price'],
-            'discount_applied' => $discountInfo['discount_applied'],
-            'status' => 'Menunggu Konfirmasi',
-            'notes' => $notes,
+        if ($tanggalMulai->lte(now())) {
+            throw new \RuntimeException('Waktu booking sudah lewat. Pilih jam kunjungan yang masih tersedia.');
+        }
+
+        if ($tanggalMulai->toDateString() > Carbon::today()->addDays(30)->toDateString()) {
+            throw new \RuntimeException('Booking hanya dapat dibuat maksimal 30 hari ke depan.');
+        }
+
+        $jamSelesai = Carbon::parse($tanggal.' '.$jamMulai)
+            ->addMinutes($layanan->durasi_menit)
+            ->format('H:i:s');
+
+        $diskon = $this->loyaltyService->hitungDiskon($customer, $layanan->harga);
+
+        return DB::transaction(function () use ($customer, $layanan, $kapster, $tanggal, $jamMulai, $jamSelesai, $diskon) {
+            // Lock baris kapster untuk mencegah race condition
+            Kapster::lockForUpdate()->find($kapster->id);
+
+            // Validasi bentrok di server (dengan lock)
+            if (! $this->isKapsterTersedia($kapster->id, $tanggal, $jamMulai, $jamSelesai)) {
+                throw new \RuntimeException('Slot yang dipilih sudah tidak tersedia. Silakan pilih jam lain.');
+            }
+
+            return Booking::create([
+                'kode_booking' => $this->generateKodeBooking($tanggal),
+                'customer_id' => $customer->id,
+                'kapster_id' => $kapster->id,
+                'layanan_id' => $layanan->id,
+                'tanggal' => $tanggal,
+                'jam_mulai' => Carbon::parse($jamMulai)->format('H:i:s'),
+                'jam_selesai' => $jamSelesai,
+                'status' => 'menunggu_konfirmasi',
+                'harga_awal' => $layanan->harga,
+                'pakai_diskon' => $diskon['pakai_diskon'],
+                'diskon_persen' => $diskon['diskon_persen'],
+                'diskon_nominal' => $diskon['diskon_nominal'],
+                'harga_akhir' => $diskon['harga_akhir'],
+            ]);
+        });
+    }
+
+    /**
+     * Tandai booking sebagai Selesai:
+     * - Buat transaksi pemasukan otomatis (satu kali, booking_id unik)
+     * - Update loyalitas customer
+     * Semua dalam satu database transaction.
+     */
+    public function tandaiSelesai(Booking $booking): void
+    {
+        DB::transaction(function () use ($booking) {
+            $lockedBooking = Booking::lockForUpdate()->findOrFail($booking->id);
+
+            if ($lockedBooking->status === 'selesai') {
+                return;
+            }
+
+            if ($lockedBooking->status !== 'terkonfirmasi') {
+                throw new \RuntimeException('Booking harus berstatus Terkonfirmasi sebelum ditandai selesai.');
+            }
+
+            // Update status booking
+            $lockedBooking->update([
+                'status' => 'selesai',
+                'selesai_at' => now(),
+            ]);
+
+            // Buat pemasukan otomatis – booking_id memiliki unique constraint,
+            // sehingga duplikat secara database pun tidak mungkin lolos.
+            Keuangan::create([
+                'tanggal' => $lockedBooking->tanggal,
+                'tipe' => 'pemasukan',
+                'kategori' => 'Layanan',
+                'keterangan' => 'Reservasi #'.$lockedBooking->id.' – '.$lockedBooking->layanan->nama,
+                'jumlah' => $lockedBooking->harga_akhir,
+                'sumber' => 'reservasi',
+                'booking_id' => $lockedBooking->id,
+            ]);
+
+            // Proses loyalitas customer
+            $this->loyaltyService->prosesSelesai(
+                $lockedBooking->customer,
+                (bool) $lockedBooking->pakai_diskon
+            );
+        });
+    }
+
+    /**
+     * Konfirmasi booking (menunggu_konfirmasi → terkonfirmasi).
+     */
+    public function konfirmasi(Booking $booking): void
+    {
+        if ($booking->status !== 'menunggu_konfirmasi') {
+            return;
+        }
+        $booking->update([
+            'status' => 'terkonfirmasi',
+            'dikonfirmasi_at' => now(),
         ]);
     }
 
     /**
-     * Complete a booking:
-     * - Record income in Keuangan
-     * - Increment customer visit count & check loyalty eligibility
-     * - Reset loyalty counter if discount was applied
+     * Batalkan booking (hanya menunggu_konfirmasi / terkonfirmasi).
      */
-    public function markAsCompleted(Booking $booking, int $adminUserId): void
+    public function batalkan(Booking $booking): void
     {
-        if ($booking->status === 'Selesai') {
-            return;
+        if ($booking->isFinal()) {
+            throw new \RuntimeException('Status '.$booking->label_status.' tidak dapat dibatalkan.');
         }
-
-        DB::transaction(function () use ($booking, $adminUserId) {
-            // Update Booking status
-            $booking->status = 'Selesai';
-            $booking->save();
-
-            // Record Keuangan (Income)
-            Keuangan::create([
-                'booking_id' => $booking->id,
-                'type' => 'pemasukan',
-                'category' => 'Booking Barbershop',
-                'amount' => $booking->total_price,
-                'transaction_date' => Carbon::today()->toDateString(),
-                'description' => 'Pembayaran booking '.$booking->booking_code.' ('.$booking->layanan->name.')',
-                'created_by' => $adminUserId,
-            ]);
-
-            // Update Customer Loyalty
-            $customer = $booking->customer;
-            $this->loyaltyService->recordCompletedBooking($customer, (bool) $booking->discount_applied);
-        });
+        $booking->update([
+            'status' => 'dibatalkan',
+            'dibatalkan_at' => now(),
+        ]);
     }
 }

@@ -10,9 +10,8 @@ return new class extends Migration
     {
         Schema::create('loyalty_settings', function (Blueprint $table) {
             $table->id();
-            $table->integer('visit_interval')->default(5);
-            $table->decimal('discount_percentage', 5, 2)->default(20.00);
-            $table->boolean('is_active')->default(true);
+            $table->integer('kelipatan_kunjungan')->default(5);
+            $table->integer('persen_diskon')->default(20);
             $table->timestamps();
         });
     }

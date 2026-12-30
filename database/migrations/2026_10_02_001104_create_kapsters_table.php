@@ -10,10 +10,10 @@ return new class extends Migration
     {
         Schema::create('kapsters', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
-            $table->string('photo')->nullable();
-            $table->text('specialization')->nullable();
-            $table->boolean('is_active')->default(true);
+            $table->string('nama');
+            $table->string('foto')->nullable();
+            $table->text('spesialisasi')->nullable();
+            $table->boolean('aktif')->default(true);
             $table->timestamps();
         });
     }

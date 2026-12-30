@@ -10,11 +10,11 @@ return new class extends Migration
     {
         Schema::create('layanans', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
-            $table->text('description')->nullable();
-            $table->decimal('price', 12, 2);
-            $table->integer('duration_minutes')->default(30); // in minutes
-            $table->boolean('is_active')->default(true);
+            $table->string('nama');
+            $table->text('deskripsi')->nullable();
+            $table->integer('harga'); // dalam Rupiah, integer
+            $table->integer('durasi_menit')->default(30);
+            $table->boolean('aktif')->default(true);
             $table->timestamps();
         });
     }

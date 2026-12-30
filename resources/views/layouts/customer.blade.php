@@ -1,256 +1,185 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-smooth">
+<html lang="id" class="scroll-smooth">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-
-    <title>{{ $title ?? 'The Vintage Blade Barbershop - Modern Grooming & Classic Cuts' }}</title>
-    <meta name="description" content="Sistem Reservasi & Layanan Barbershop Eksklusif. Cukur rambut pria modern, perawatan janggut, dan styling profesional.">
-
-    <!-- Fonts -->
+    <title>{{ $title ?? config('barbershop.nama') }} – Reservasi & Layanan</title>
+    <meta name="description" content="Sistem reservasi online {{ config('barbershop.nama') }}, {{ config('barbershop.alamat') }}.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-
-    <!-- Scripts and Styles -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Playfair+Display:wght@500;600;700;800&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-
-    <style>
-        body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-        }
-        .font-serif-vintage {
-            font-family: 'Cinzel', serif;
-        }
-        .steel-gradient-text {
-            background: linear-gradient(135deg, #4682b4 0%, #356997 50%, #243d57 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-    </style>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased selection:bg-steel-500 selection:text-white min-h-screen flex flex-col justify-between">
-    <!-- Top Bar Notice -->
-    <div class="bg-steel-700 text-steel-50 text-xs py-2 px-4 text-center">
-        <span class="inline-flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            Buka Setiap Hari: 09:00 - 21:00 WIB | Lokasi: Jl. Senopati No. 88, Kebayoran Baru, Jakarta Selatan
-        </span>
-    </div>
+<body class="bg-warmgray-50 text-warmgray-900 antialiased min-h-screen flex flex-col">
 
-    <!-- Navigation -->
-    <nav x-data="{ open: false }" class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    {{-- Navbar sticky navy --}}
+    <nav x-data="{ open: false }" class="sticky top-0 z-50 bg-primary shadow-md">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-20">
-                <!-- Brand / Logo -->
-                <a href="{{ route('home') }}" class="flex items-center gap-3 group">
-                    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-steel-500 to-steel-700 flex items-center justify-center shadow-md shadow-steel-500/20 group-hover:shadow-lg transition-all">
-                        <svg class="w-6 h-6 text-white group-hover:scale-110 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879a3 3 0 11-4.242-4.242L10.758 10m3.363 4.121l-4.121-4.121m0 0L7.121 7.121a3 3 0 10-4.242 4.242L5.758 14" />
-                        </svg>
-                    </div>
-                    <div>
-                        <span class="font-serif-vintage tracking-wider text-xl font-bold text-slate-900 block leading-tight">VINTAGE BLADE</span>
-                        <span class="text-[10px] tracking-widest uppercase text-steel-600 font-semibold">Barbershop & Grooming</span>
-                    </div>
+            <div class="flex items-center justify-between h-16">
+                {{-- Brand --}}
+                <a href="{{ route('home') }}" class="flex items-center">
+                    <img src="{{ asset('images/edo-paras-logo.png') }}" alt="Edo Paras Barber" width="518" height="268" class="w-24 h-auto rounded-md">
                 </a>
 
-                <!-- Desktop Menu -->
-                <div class="hidden md:flex items-center gap-8">
-                    <a href="{{ route('home') }}" class="text-sm font-semibold transition-colors {{ request()->routeIs('home') ? 'text-steel-600' : 'text-slate-600 hover:text-steel-600' }}">Beranda</a>
-                    <a href="{{ route('layanan.list') }}" class="text-sm font-semibold transition-colors {{ request()->routeIs('layanan.list') ? 'text-steel-600' : 'text-slate-600 hover:text-steel-600' }}">Layanan & Harga</a>
-                    
-                    @auth
-                        @if(auth()->user()->hasRole('admin'))
-                            <a href="{{ route('admin.dashboard') }}" class="text-sm font-semibold text-steel-700 hover:text-steel-800 flex items-center gap-1.5 bg-steel-50 px-3 py-1.5 rounded-lg border border-steel-200">
-                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
-                                Admin Panel
-                            </a>
-                        @else
-                            <a href="{{ route('customer.bookings.index') }}" class="text-sm font-semibold transition-colors {{ request()->routeIs('customer.bookings.*') ? 'text-steel-600' : 'text-slate-600 hover:text-steel-600' }}">Riwayat Booking</a>
-                            <a href="{{ route('customer.profile.edit') }}" class="text-sm font-semibold transition-colors {{ request()->routeIs('customer.profile.*') ? 'text-steel-600' : 'text-slate-600 hover:text-steel-600' }}">Profil Saya</a>
-                        @endif
-                    @endauth
+                {{-- Desktop nav --}}
+                <div class="hidden md:flex items-center gap-6">
+                    <a href="{{ route('home') }}" class="text-sm font-medium transition-colors {{ request()->routeIs('home') ? 'text-accent' : 'text-white/80 hover:text-white' }}">Home</a>
+                    <a href="{{ route('layanan.list') }}" class="text-sm font-medium transition-colors {{ request()->routeIs('layanan.list') ? 'text-accent' : 'text-white/80 hover:text-white' }}">Layanan & Harga</a>
+                    <a href="{{ request()->routeIs('home') ? '#kontak' : route('home').'#kontak' }}" class="text-sm font-medium text-white/80 hover:text-white transition-colors">Kontak</a>
+                    <a href="{{ request()->routeIs('home') ? '#lokasi' : route('home').'#lokasi' }}" class="text-sm font-medium text-white/80 hover:text-white transition-colors">Lokasi</a>
+                    <a href="{{ request()->routeIs('home') ? '#galeri' : route('home').'#galeri' }}" class="text-sm font-medium text-white/80 hover:text-white transition-colors">Galeri</a>
                 </div>
 
-                <!-- Desktop CTA / Auth -->
-                <div class="hidden md:flex items-center gap-4">
-                    <a href="{{ route('customer.booking.create') }}" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-steel-500 to-steel-600 hover:from-steel-600 hover:to-steel-700 text-white shadow-md shadow-steel-500/20 transition-all hover:scale-105 active:scale-95 flex items-center gap-2">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                {{-- Desktop auth + CTA --}}
+                <div class="hidden md:flex items-center gap-3">
+                    <a href="{{ route('customer.booking.create') }}"
+                       class="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-sm font-bold transition-colors shadow-sm">
                         Booking Sekarang
                     </a>
-
                     @auth
-                        <div class="relative" x-data="{ userMenu: false }">
-                            <button @click="userMenu = !userMenu" class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 hover:border-steel-300 text-sm font-medium text-slate-700">
-                                <div class="w-7 h-7 rounded-lg bg-steel-500 text-white flex items-center justify-center font-bold text-xs uppercase">
-                                    {{ substr(auth()->user()->name, 0, 1) }}
-                                </div>
-                                <span class="max-w-[120px] truncate">{{ auth()->user()->name }}</span>
-                                <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                        <div class="relative" x-data="{ menu: false }">
+                            <button @click="menu = !menu"
+                                    class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm font-medium transition-colors">
+                                <span class="w-6 h-6 rounded-full bg-accent/40 text-white font-bold text-xs flex items-center justify-center">{{ substr(auth()->user()->name, 0, 1) }}</span>
+                                <span class="max-w-[100px] truncate">{{ auth()->user()->name }}</span>
                             </button>
-
-                            <div x-show="userMenu" @click.away="userMenu = false" x-transition class="absolute right-0 mt-2 w-48 bg-white border border-slate-200 rounded-xl shadow-xl py-2 z-50 text-sm">
-                                <a href="{{ route('customer.profile.edit') }}" class="block px-4 py-2 text-slate-700 hover:bg-steel-50 hover:text-steel-700">Profil Saya</a>
-                                <a href="{{ route('customer.bookings.index') }}" class="block px-4 py-2 text-slate-700 hover:bg-steel-50 hover:text-steel-700">Riwayat Booking</a>
-                                <hr class="border-slate-100 my-1">
+                            <div x-show="menu" @click.away="menu = false" x-transition
+                                 class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-xl border border-warmgray-200 py-1 text-sm z-50" style="display:none">
+                                @if(auth()->user()->hasRole('admin'))
+                                    <a href="{{ route('admin.dashboard') }}" class="block px-4 py-2 text-primary font-semibold hover:bg-warmgray-50">Admin Panel</a>
+                                @else
+                                    <a href="{{ route('customer.bookings.index') }}" class="block px-4 py-2 text-warmgray-700 hover:bg-warmgray-50">Riwayat Booking</a>
+                                    <a href="{{ route('customer.profile.edit') }}" class="block px-4 py-2 text-warmgray-700 hover:bg-warmgray-50">Profil Saya</a>
+                                @endif
+                                <hr class="border-warmgray-200 my-1">
                                 <form method="POST" action="{{ route('logout') }}">
                                     @csrf
-                                    <button type="submit" class="w-full text-left px-4 py-2 text-rose-600 hover:bg-rose-50">Keluar</button>
+                                    <button type="submit" class="w-full text-left px-4 py-2 text-red-600 hover:bg-red-50">Keluar</button>
                                 </form>
                             </div>
                         </div>
                     @else
-                        <a href="{{ route('login') }}" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:text-steel-600 transition-colors">Masuk</a>
-                        <a href="{{ route('register') }}" class="px-4 py-2 rounded-xl text-sm font-semibold bg-steel-50 hover:bg-steel-100 text-steel-700 border border-steel-200 transition-colors">Daftar</a>
+                        <a href="{{ route('login') }}" class="text-sm font-medium text-white/80 hover:text-white transition-colors">Masuk</a>
+                        <a href="{{ route('register') }}" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm font-medium transition-colors border border-white/20">Daftar</a>
                     @endauth
                 </div>
 
-                <!-- Mobile Hamburger Button -->
-                <div class="flex md:hidden items-center">
-                    <button @click="open = !open" class="p-2 rounded-lg bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900 focus:outline-none">
-                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path x-show="!open" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-                            <path x-show="open" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                    </button>
-                </div>
+                {{-- Mobile hamburger --}}
+                <button @click="open = !open" class="md:hidden p-2 rounded-lg text-white/80 hover:text-white hover:bg-white/10">
+                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path x-show="!open" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                        <path x-show="open" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
             </div>
         </div>
 
-        <!-- Mobile Menu -->
-        <div x-show="open" x-transition class="md:hidden border-b border-slate-200 bg-white px-4 pt-2 pb-6 space-y-3">
-            <a href="{{ route('home') }}" class="block py-2 text-base font-medium {{ request()->routeIs('home') ? 'text-steel-600' : 'text-slate-600' }}">Beranda</a>
-            <a href="{{ route('layanan.list') }}" class="block py-2 text-base font-medium {{ request()->routeIs('layanan.list') ? 'text-steel-600' : 'text-slate-600' }}">Layanan & Harga</a>
-            <a href="{{ route('customer.booking.create') }}" class="block py-2 text-base font-semibold text-steel-600">Booking Sekarang</a>
-
-            @auth
-                @if(auth()->user()->hasRole('admin'))
-                    <a href="{{ route('admin.dashboard') }}" class="block py-2 text-base font-medium text-steel-600">Admin Dashboard</a>
+        {{-- Mobile menu --}}
+        <div x-show="open" x-transition class="md:hidden bg-primary-dark border-t border-white/10 px-4 py-4 space-y-2" style="display:none">
+            <a href="{{ route('home') }}" class="block py-2 text-sm font-medium text-white/80 hover:text-white">Home</a>
+            <a href="{{ route('layanan.list') }}" class="block py-2 text-sm font-medium text-white/80 hover:text-white">Layanan & Harga</a>
+            <a href="{{ request()->routeIs('home') ? '#kontak' : route('home').'#kontak' }}" class="block py-2 text-sm font-medium text-white/80 hover:text-white">Kontak</a>
+            <a href="{{ request()->routeIs('home') ? '#lokasi' : route('home').'#lokasi' }}" class="block py-2 text-sm font-medium text-white/80 hover:text-white">Lokasi</a>
+            <a href="{{ request()->routeIs('home') ? '#galeri' : route('home').'#galeri' }}" class="block py-2 text-sm font-medium text-white/80 hover:text-white">Galeri</a>
+            <div class="pt-2 border-t border-white/10 space-y-2">
+                <a href="{{ route('customer.booking.create') }}" class="block py-2.5 text-center rounded-lg bg-accent text-white text-sm font-bold">Booking Sekarang</a>
+                @auth
+                    <a href="{{ route('customer.bookings.index') }}" class="block py-2 text-sm font-medium text-white/80 hover:text-white">Riwayat Booking</a>
+                    <a href="{{ route('customer.profile.edit') }}" class="block py-2 text-sm font-medium text-white/80 hover:text-white">Profil Saya</a>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="block w-full text-left py-2 text-sm font-medium text-red-400">Keluar</button>
+                    </form>
                 @else
-                    <a href="{{ route('customer.bookings.index') }}" class="block py-2 text-base font-medium text-slate-600">Riwayat Booking</a>
-                    <a href="{{ route('customer.profile.edit') }}" class="block py-2 text-base font-medium text-slate-600">Profil Saya</a>
-                @endif
-                <form method="POST" action="{{ route('logout') }}" class="pt-2">
-                    @csrf
-                    <button type="submit" class="w-full text-left py-2 text-rose-600 font-medium">Keluar</button>
-                </form>
-            @else
-                <div class="pt-4 flex gap-3">
-                    <a href="{{ route('login') }}" class="flex-1 text-center py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-sm font-medium text-slate-700">Masuk</a>
-                    <a href="{{ route('register') }}" class="flex-1 text-center py-2.5 rounded-xl bg-steel-500 text-sm font-semibold text-white">Daftar</a>
-                </div>
-            @endauth
+                    <div class="flex gap-2">
+                        <a href="{{ route('login') }}" class="flex-1 py-2 text-center rounded-lg bg-white/10 text-white text-sm font-medium">Masuk</a>
+                        <a href="{{ route('register') }}" class="flex-1 py-2 text-center rounded-lg bg-white/20 text-white text-sm font-medium border border-white/20">Daftar</a>
+                    </div>
+                @endauth
+            </div>
         </div>
     </nav>
 
-    <!-- Flash Notifications -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full mt-4">
-        @if(session('success'))
-            <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-between shadow-sm">
-                <div class="flex items-center gap-3">
-                    <svg class="w-5 h-5 flex-shrink-0 text-emerald-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
-                    <span class="text-sm font-medium">{{ session('success') }}</span>
+    {{-- Flash messages --}}
+    @if(session('success') || session('error'))
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full pt-4">
+            @if(session('success'))
+                <div class="flex items-center gap-3 p-4 rounded-xl bg-green-50 border border-green-200 text-green-800 text-sm mb-3">
+                    <svg class="w-5 h-5 text-green-600 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                    <span>{{ session('success') }}</span>
+                    <button onclick="this.parentElement.remove()" class="ml-auto font-bold text-green-700">×</button>
                 </div>
-                <button type="button" onclick="this.parentElement.remove()" class="text-emerald-600 hover:text-emerald-800">&times;</button>
-            </div>
-        @endif
-
-        @if(session('error'))
-            <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 flex items-center justify-between shadow-sm">
-                <div class="flex items-center gap-3">
-                    <svg class="w-5 h-5 flex-shrink-0 text-rose-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
-                    <span class="text-sm font-medium">{{ session('error') }}</span>
+            @endif
+            @if(session('error'))
+                <div class="flex items-center gap-3 p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm mb-3">
+                    <svg class="w-5 h-5 text-red-600 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                    <span>{{ session('error') }}</span>
+                    <button onclick="this.parentElement.remove()" class="ml-auto font-bold text-red-700">×</button>
                 </div>
-                <button type="button" onclick="this.parentElement.remove()" class="text-rose-600 hover:text-rose-800">&times;</button>
-            </div>
-        @endif
-    </div>
+            @endif
+        </div>
+    @endif
 
-    <!-- Main Content -->
-    <main class="flex-grow">
+    {{-- Content --}}
+    <main class="flex-1">
         {{ $slot }}
     </main>
 
-    <!-- Footer -->
-    <footer class="bg-white border-t border-slate-200 mt-20 pt-16 pb-12">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-10 pb-12 border-b border-slate-200">
-                <!-- Col 1: Brand -->
-                <div class="space-y-4">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-steel-50 border border-steel-200 flex items-center justify-center">
-                            <svg class="w-5 h-5 text-steel-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879a3 3 0 11-4.242-4.242L10.758 10m3.363 4.121l-4.121-4.121m0 0L7.121 7.121a3 3 0 10-4.242 4.242L5.758 14" />
-                            </svg>
-                        </div>
-                        <span class="font-serif-vintage text-lg font-bold text-slate-900 tracking-wider">VINTAGE BLADE</span>
+    {{-- Footer --}}
+    <footer class="bg-primary text-white mt-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-white/10">
+                <div class="space-y-3">
+                    <div>
+                        <img src="{{ asset('images/edo-paras-logo.png') }}" alt="Edo Paras Barber" width="518" height="268" class="w-32 h-auto rounded-md">
                     </div>
-                    <p class="text-sm text-slate-600 leading-relaxed">
-                        Pengalaman cukur rambut premium dan grooming pria sejati dengan kapster profesional berdedikasi tinggi.
-                    </p>
-                    <div class="flex items-center gap-3 text-steel-600 text-sm font-semibold">
-                        <span>★ 4.9/5 Rating Kepuasan Pelanggan</span>
-                    </div>
+                    <p class="text-white/60 text-sm leading-relaxed">{{ config('barbershop.tagline') }}</p>
+                    <p class="text-white/60 text-xs">{{ config('barbershop.alamat') }}</p>
                 </div>
 
-                <!-- Col 2: Navigasi Cepat -->
                 <div>
-                    <h4 class="font-serif-vintage text-slate-900 font-bold tracking-wider mb-4 uppercase text-xs">Navigasi</h4>
-                    <ul class="space-y-2.5 text-sm text-slate-600">
-                        <li><a href="{{ route('home') }}" class="hover:text-steel-600 transition-colors">Beranda</a></li>
-                        <li><a href="{{ route('layanan.list') }}" class="hover:text-steel-600 transition-colors">Daftar Layanan & Harga</a></li>
-                        <li><a href="{{ route('customer.booking.create') }}" class="hover:text-steel-600 transition-colors">Booking Jadwal</a></li>
-                        @auth
-                            <li><a href="{{ route('customer.bookings.index') }}" class="hover:text-steel-600 transition-colors">Riwayat Booking Saya</a></li>
-                        @else
-                            <li><a href="{{ route('login') }}" class="hover:text-steel-600 transition-colors">Login Akun</a></li>
-                        @endauth
+                    <h4 class="text-xs font-bold uppercase tracking-widest text-white/50 mb-3">Menu</h4>
+                    <ul class="space-y-2 text-sm text-white/70">
+                        <li><a href="{{ route('home') }}" class="hover:text-accent transition-colors">Beranda</a></li>
+                        <li><a href="{{ route('layanan.list') }}" class="hover:text-accent transition-colors">Layanan & Harga</a></li>
+                        <li><a href="{{ route('customer.booking.create') }}" class="hover:text-accent transition-colors">Booking Online</a></li>
+                        <li><a href="{{ request()->routeIs('home') ? '#galeri' : route('home').'#galeri' }}" class="hover:text-accent transition-colors">Galeri</a></li>
                     </ul>
                 </div>
 
-                <!-- Col 3: Jam Operasional -->
                 <div>
-                    <h4 class="font-serif-vintage text-slate-900 font-bold tracking-wider mb-4 uppercase text-xs">Jam Buka</h4>
-                    <ul class="space-y-2 text-sm text-slate-600">
-                        <li class="flex justify-between">
-                            <span>Senin - Jumat:</span>
-                            <span class="text-slate-900 font-medium">09:00 - 21:00</span>
+                    <h4 class="text-xs font-bold uppercase tracking-widest text-white/50 mb-3">Kontak</h4>
+                    <ul class="space-y-2 text-sm text-white/70">
+                        <li>
+                            @php
+                                $waNumber = config('barbershop.whatsapp');
+                                $waHref = ($waNumber && ! str_contains($waNumber, 'X')) ? $waNumber : '62895415418661';
+                            @endphp
+                            <a href="https://wa.me/{{ $waHref }}" target="_blank" class="flex items-center gap-2 hover:text-accent transition-colors">
+                                {{-- WhatsApp ikon SVG --}}
+                                <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+                                WhatsApp
+                            </a>
                         </li>
-                        <li class="flex justify-between">
-                            <span>Sabtu:</span>
-                            <span class="text-slate-900 font-medium">09:00 - 21:30</span>
-                        </li>
-                        <li class="flex justify-between">
-                            <span>Minggu:</span>
-                            <span class="text-slate-900 font-medium">09:00 - 20:00</span>
-                        </li>
-                        <li class="pt-2 text-xs text-steel-600 font-medium">
-                            * Reservasi online sangat dianjurkan untuk menghindari antrean.
+                        <li>
+                            <a href="https://instagram.com/{{ config('barbershop.instagram') }}" target="_blank" class="flex items-center gap-2 hover:text-accent transition-colors">
+                                <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                                Instagram
+                            </a>
                         </li>
                     </ul>
                 </div>
 
-                <!-- Col 4: Kontak & Lokasi -->
                 <div>
-                    <h4 class="font-serif-vintage text-slate-900 font-bold tracking-wider mb-4 uppercase text-xs">Lokasi & Kontak</h4>
-                    <p class="text-sm text-slate-600 mb-3 leading-relaxed">
-                        Jl. Senopati No. 88, Kebayoran Baru, Jakarta Selatan, 12190
-                    </p>
-                    <p class="text-sm text-slate-700 font-medium">
-                        WhatsApp: <span class="text-steel-600 font-semibold">+62 812-3456-7890</span>
-                    </p>
-                    <p class="text-sm text-slate-600 mt-1">
-                        Email: info@vintageblade.id
-                    </p>
+                    <h4 class="text-xs font-bold uppercase tracking-widest text-white/50 mb-3">Jam Buka</h4>
+                    <p class="text-sm text-white/70">{{ config('barbershop.jam_buka') }}</p>
+                    <p class="text-xs text-white/40 mt-2">Reservasi online dianjurkan</p>
                 </div>
             </div>
-
-            <!-- Bottom Copyright -->
-            <div class="mt-8 flex flex-col md:flex-row items-center justify-between text-xs text-slate-500 gap-4">
-                <p>&copy; {{ date('Y') }} The Vintage Blade Barbershop. All rights reserved.</p>
-                <p>Sistem Informasi Reservasi & Manajemen Barbershop</p>
+            <div class="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-white/40 gap-2">
+                <p>&copy; {{ date('Y') }} {{ config('barbershop.nama') }}. Hak cipta dilindungi.</p>
+                <p>Sistem Informasi Reservasi dan Manajemen Keuangan Barbershop</p>
             </div>
         </div>
     </footer>

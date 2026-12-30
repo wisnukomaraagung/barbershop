@@ -11,19 +11,19 @@ class Layanan extends Model
     use HasFactory;
 
     protected $fillable = [
-        'name',
-        'description',
-        'price',
-        'duration_minutes',
-        'is_active',
+        'nama',
+        'deskripsi',
+        'harga',
+        'durasi_menit',
+        'aktif',
     ];
 
     protected function casts(): array
     {
         return [
-            'price' => 'decimal:2',
-            'duration_minutes' => 'integer',
-            'is_active' => 'boolean',
+            'harga' => 'integer',
+            'durasi_menit' => 'integer',
+            'aktif' => 'boolean',
         ];
     }
 
@@ -32,8 +32,8 @@ class Layanan extends Model
         return $this->hasMany(Booking::class);
     }
 
-    public function getFormattedPriceAttribute(): string
+    public function getHargaFormatAttribute(): string
     {
-        return 'Rp '.number_format($this->price, 0, ',', '.');
+        return 'Rp '.number_format($this->harga, 0, ',', '.');
     }
 }

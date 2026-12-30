@@ -11,9 +11,9 @@ return new class extends Migration
         Schema::create('customers', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->string('phone')->nullable();
-            $table->integer('visit_count')->default(0);
-            $table->boolean('is_eligible_for_discount')->default(false);
+            $table->string('no_hp')->nullable();
+            $table->integer('total_kunjungan')->default(0);
+            $table->integer('progres_kunjungan')->default(0);
             $table->timestamps();
         });
     }

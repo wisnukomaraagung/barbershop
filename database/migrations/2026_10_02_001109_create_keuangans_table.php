@@ -10,13 +10,15 @@ return new class extends Migration
     {
         Schema::create('keuangans', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('booking_id')->nullable()->constrained()->nullOnDelete();
-            $table->string('type'); // 'pemasukan', 'pengeluaran'
-            $table->string('category'); // 'Booking Barbershop', 'Beli Alat', 'Sewa Tempat', 'Gaji Kapster', 'Lainnya', etc.
-            $table->decimal('amount', 14, 2);
-            $table->date('transaction_date');
-            $table->text('description')->nullable();
-            $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->date('tanggal');
+            $table->string('tipe'); // pemasukan | pengeluaran
+            $table->string('kategori');
+            $table->text('keterangan')->nullable();
+            $table->integer('jumlah'); // dalam Rupiah, integer
+            $table->string('sumber')->default('manual'); // reservasi | manual
+            // booking_id unik: satu reservasi hanya boleh satu entri pemasukan otomatis
+            $table->foreignId('booking_id')->nullable()->constrained('bookings')->nullOnDelete();
+            $table->unique('booking_id'); // mencegah duplikat per reservasi
             $table->timestamps();
         });
     }

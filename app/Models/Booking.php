@@ -12,32 +12,40 @@ class Booking extends Model
     use HasFactory;
 
     protected $fillable = [
-        'booking_code',
+        'kode_booking',
         'customer_id',
         'kapster_id',
         'layanan_id',
-        'booking_date',
-        'booking_time',
-        'end_time',
-        'original_price',
-        'discount_amount',
-        'total_price',
-        'discount_applied',
+        'tanggal',
+        'jam_mulai',
+        'jam_selesai',
         'status',
-        'notes',
+        'harga_awal',
+        'pakai_diskon',
+        'diskon_persen',
+        'diskon_nominal',
+        'harga_akhir',
+        'dikonfirmasi_at',
+        'selesai_at',
+        'dibatalkan_at',
     ];
 
     protected function casts(): array
     {
         return [
-            'booking_date' => 'date',
-            'original_price' => 'decimal:2',
-            'discount_amount' => 'decimal:2',
-            'total_price' => 'decimal:2',
-            'discount_applied' => 'boolean',
+            'tanggal' => 'date',
+            'harga_awal' => 'integer',
+            'pakai_diskon' => 'boolean',
+            'diskon_persen' => 'decimal:2',
+            'diskon_nominal' => 'integer',
+            'harga_akhir' => 'integer',
+            'dikonfirmasi_at' => 'datetime',
+            'selesai_at' => 'datetime',
+            'dibatalkan_at' => 'datetime',
         ];
     }
 
+    // Relasi
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
@@ -58,19 +66,54 @@ class Booking extends Model
         return $this->hasOne(Keuangan::class);
     }
 
-    public function getFormattedTotalPriceAttribute(): string
+    // Helpers
+    // Status yang boleh menampilkan bukti reservasi
+    public function bisaLihatBukti(): bool
     {
-        return 'Rp '.number_format($this->total_price, 0, ',', '.');
+        return in_array($this->status, ['menunggu_konfirmasi', 'terkonfirmasi', 'selesai']);
     }
 
-    public function getStatusBadgeClassAttribute(): string
+    public function getLabelStatusAttribute(): string
     {
         return match ($this->status) {
-            'Menunggu Konfirmasi' => 'bg-amber-50 text-amber-700 border border-amber-200',
-            'Terkonfirmasi' => 'bg-steel-50 text-steel-700 border border-steel-200',
-            'Selesai' => 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-            'Dibatalkan' => 'bg-rose-50 text-rose-700 border border-rose-200',
-            default => 'bg-slate-100 text-slate-700 border border-slate-200',
+            'menunggu_konfirmasi' => 'Menunggu Konfirmasi',
+            'terkonfirmasi' => 'Terkonfirmasi',
+            'selesai' => 'Selesai',
+            'dibatalkan' => 'Dibatalkan',
+            default => ucfirst($this->status),
         };
+    }
+
+    public function getBadgeClassAttribute(): string
+    {
+        return match ($this->status) {
+            'menunggu_konfirmasi' => 'badge-menunggu',
+            'terkonfirmasi' => 'badge-terkonfirmasi',
+            'selesai' => 'badge-selesai',
+            'dibatalkan' => 'badge-dibatalkan',
+            default => 'badge-menunggu',
+        };
+    }
+
+    public function getHargaAkhirFormatAttribute(): string
+    {
+        return 'Rp '.number_format($this->harga_akhir, 0, ',', '.');
+    }
+
+    public function getHargaAwalFormatAttribute(): string
+    {
+        return 'Rp '.number_format($this->harga_awal, 0, ',', '.');
+    }
+
+    // Apakah bisa dibatalkan oleh pelanggan
+    public function bisaDibatalkanPelanggan(): bool
+    {
+        return in_array($this->status, ['menunggu_konfirmasi', 'terkonfirmasi']);
+    }
+
+    // Apakah status final (tidak bisa diubah)
+    public function isFinal(): bool
+    {
+        return in_array($this->status, ['selesai', 'dibatalkan']);
     }
 }

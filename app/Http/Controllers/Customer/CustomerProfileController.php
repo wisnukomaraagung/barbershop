@@ -17,7 +17,10 @@ class CustomerProfileController extends Controller
     public function edit(): View
     {
         $user = auth()->user();
-        $customer = Customer::firstOrCreate(['user_id' => $user->id]);
+        $customer = Customer::firstOrCreate(
+            ['user_id' => $user->id],
+            ['no_hp' => null, 'total_kunjungan' => 0, 'progres_kunjungan' => 0]
+        );
 
         return view('customer.profile.edit', compact('user', 'customer'));
     }
@@ -27,25 +30,25 @@ class CustomerProfileController extends Controller
         $user = auth()->user();
         $customer = Customer::firstOrCreate(['user_id' => $user->id]);
 
-        $validated = $request->validate([
+        $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)->ignore($user->id)],
-            'phone' => ['nullable', 'string', 'max:20'],
+            'no_hp' => ['nullable', 'string', 'max:20'],
             'password' => ['nullable', 'confirmed', Password::defaults()],
         ]);
 
-        $user->name = $validated['name'];
-        $user->email = $validated['email'];
+        $user->name = $data['name'];
+        $user->email = $data['email'];
 
-        if (! empty($validated['password'])) {
-            $user->password = Hash::make($validated['password']);
+        if (! empty($data['password'])) {
+            $user->password = Hash::make($data['password']);
         }
 
         $user->save();
 
-        $customer->phone = $validated['phone'];
+        $customer->no_hp = $data['no_hp'] ?? null;
         $customer->save();
 
-        return back()->with('success', 'Profil Anda berhasil diperbarui.');
+        return back()->with('success', 'Profil berhasil diperbarui.');
     }
 }

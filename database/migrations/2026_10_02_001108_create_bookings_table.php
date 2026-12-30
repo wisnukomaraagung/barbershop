@@ -10,20 +10,28 @@ return new class extends Migration
     {
         Schema::create('bookings', function (Blueprint $table) {
             $table->id();
-            $table->string('booking_code')->unique();
             $table->foreignId('customer_id')->constrained('customers')->cascadeOnDelete();
-            $table->foreignId('kapster_id')->nullable()->constrained('kapsters')->nullOnDelete();
+            $table->foreignId('kapster_id')->constrained('kapsters')->cascadeOnDelete();
             $table->foreignId('layanan_id')->constrained('layanans')->cascadeOnDelete();
-            $table->date('booking_date');
-            $table->time('booking_time');
-            $table->time('end_time');
-            $table->decimal('original_price', 12, 2);
-            $table->decimal('discount_amount', 12, 2)->default(0);
-            $table->decimal('total_price', 12, 2);
-            $table->boolean('discount_applied')->default(false);
-            $table->string('status')->default('Menunggu Konfirmasi'); // Menunggu Konfirmasi, Terkonfirmasi, Selesai, Dibatalkan
-            $table->text('notes')->nullable();
+            $table->date('tanggal');
+            $table->time('jam_mulai');
+            $table->time('jam_selesai');
+            // Status: menunggu_konfirmasi | terkonfirmasi | selesai | dibatalkan
+            $table->string('status')->default('menunggu_konfirmasi');
+            // Harga
+            $table->integer('harga_awal');
+            $table->boolean('pakai_diskon')->default(false);
+            $table->decimal('diskon_persen', 5, 2)->default(0);
+            $table->integer('diskon_nominal')->default(0);
+            $table->integer('harga_akhir');
+            // Timestamps status
+            $table->timestamp('dikonfirmasi_at')->nullable();
+            $table->timestamp('selesai_at')->nullable();
+            $table->timestamp('dibatalkan_at')->nullable();
             $table->timestamps();
+
+            // Index untuk performa cek bentrok
+            $table->index(['kapster_id', 'tanggal']);
         });
     }
 
