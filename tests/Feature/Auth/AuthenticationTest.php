@@ -34,12 +34,17 @@ class AuthenticationTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->post('/login', [
+        $response = $this->from(route('login'))->post('/login', [
             'email' => $user->email,
             'password' => 'wrong-password',
         ]);
 
         $this->assertGuest();
+        $response
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors([
+                'password' => 'Email atau password yang Anda masukkan salah.',
+            ]);
     }
 
     public function test_users_can_logout(): void
