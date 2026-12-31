@@ -22,7 +22,7 @@ return [
     /*
      * Username Instagram barbershop tanpa simbol @
      */
-    'instagram' => ltrim((string) env('BARBERSHOP_INSTAGRAM', 'edpa.barber'), '@'),
+    'instagram' => 'edpa.barber',
 
     /*
      * URL embed Google Maps:

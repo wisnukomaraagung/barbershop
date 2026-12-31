@@ -193,9 +193,9 @@
                     </div>
                     <div>
                         <p class="font-semibold text-primary text-sm">Instagram</p>
-                        <a href="https://instagram.com/{{ config('barbershop.instagram') }}" target="_blank"
+                        <a href="https://www.instagram.com/{{ config('barbershop.instagram') }}/" target="_blank"
                            class="text-pink-600 text-sm mt-0.5 hover:underline">
-                            {{ '@' . config('barbershop.instagram') }}
+                            @edpa.barber
                         </a>
                     </div>
                 </div>
