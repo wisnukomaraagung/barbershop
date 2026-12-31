@@ -54,6 +54,7 @@ class LoyaltyService
     public function prosesSelesai(Customer $customer, bool $pakaiDiskon): void
     {
         $customer->total_kunjungan += 1;
+        $customer->loyalty_stamps = min(8, (int) $customer->loyalty_stamps + 1);
 
         if ($pakaiDiskon) {
             $customer->progres_kunjungan = 0;

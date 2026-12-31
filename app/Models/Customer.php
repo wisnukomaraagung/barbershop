@@ -16,6 +16,8 @@ class Customer extends Model
         'no_hp',
         'total_kunjungan',
         'progres_kunjungan',
+        'loyalty_stamps',
+        'loyalty_claimed_milestones',
     ];
 
     protected function casts(): array
@@ -23,6 +25,8 @@ class Customer extends Model
         return [
             'total_kunjungan' => 'integer',
             'progres_kunjungan' => 'integer',
+            'loyalty_stamps' => 'integer',
+            'loyalty_claimed_milestones' => 'array',
         ];
     }
 

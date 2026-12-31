@@ -5,9 +5,9 @@
     <title>Bukti Reservasi {{ $booking->kode_booking }}</title>
     <style>
         /* Tampilan hemat tinta: hitam-putih, border tipis, tanpa blok gelap besar */
-        body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #1F1F1F; }
+        body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #202020; }
         .wrap { max-width: 640px; margin: 0 auto; }
-        .kop { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #1F1F1F; padding-bottom: 8px; margin-bottom: 14px; }
+        .kop { border-bottom: 3px solid #C9A227; padding-bottom: 8px; margin-bottom: 14px; }
         .kop h1 { font-size: 15px; margin: 0; }
         .kop p { margin: 2px 0 0; font-size: 10px; color: #6B6B6B; }
         .kop .judul { text-align: right; }
@@ -19,7 +19,7 @@
         th { width: 38%; font-weight: normal; color: #6B6B6B; }
         td { font-weight: bold; }
         .coret { text-decoration: line-through; color: #9a9a9a; font-weight: normal; }
-        .laba td { border-top: 1.5px solid #1F1F1F; border-bottom: none; font-size: 13px; }
+        .laba td { border-top: 1.5px solid #C9A227; border-bottom: none; font-size: 13px; }
         .catatan { margin-top: 18px; border: 1px dashed #6B6B6B; border-radius: 6px; padding: 8px 10px; font-size: 11px; }
         .status { font-size: 10px; border: 1px solid #1F1F1F; border-radius: 10px; padding: 2px 8px; }
         .footer { margin-top: 26px; border-top: 1px solid #BFBFBF; padding-top: 6px; font-size: 9px; color: #6B6B6B; text-align: center; }
@@ -28,16 +28,25 @@
 <body>
 <div class="wrap">
 
-    <div class="kop">
-        <div>
-            <h1>{{ config('barbershop.nama') }}</h1>
-            <p>{{ config('barbershop.alamat') }}</p>
-        </div>
-        <div class="judul">
-            <h1 style="font-size:12px;">BUKTI RESERVASI</h1>
-            <p>Status: {{ $booking->label_status }}</p>
-        </div>
-    </div>
+    @php
+        $logoPath = public_path('images/edo-paras-logo.png');
+        $logoBase64 = is_file($logoPath) ? 'data:image/png;base64,'.base64_encode(file_get_contents($logoPath)) : null;
+    @endphp
+    <table class="kop" style="border-collapse:collapse;width:100%;">
+        <tr>
+            @if($logoBase64)
+                <td style="width:90px;border:none;padding:0;"><img src="{{ $logoBase64 }}" style="width:80px;height:auto;"></td>
+            @endif
+            <td style="border:none;padding:0;">
+                <h1>{{ config('barbershop.nama') }}</h1>
+                <p>{{ config('barbershop.alamat') }}</p>
+            </td>
+            <td class="judul" style="border:none;padding:0;width:150px;">
+                <h1 style="font-size:12px;">BUKTI RESERVASI</h1>
+                <p>Status: {{ $booking->label_status }}</p>
+            </td>
+        </tr>
+    </table>
 
     <div class="kode">
         <span>Kode Booking</span>

@@ -117,4 +117,62 @@ class LoyaltyTest extends TestCase
         // Booking berdiskon masih aktif (menunggu_konfirmasi) → tidak eligible lagi
         $this->assertFalse($customer->fresh()->isEligibleDiskon());
     }
+
+    public function test_cap_loyalitas_bertambah_setelah_reservasi_selesai(): void
+    {
+        [$customer, $layanan, $kapster] = $this->setupDasar();
+
+        $service = app(BookingService::class);
+        $booking = $service->buatBooking($customer, $layanan, $kapster, now()->toDateString(), '10:00:00');
+        $service->konfirmasi($booking);
+
+        $service->tandaiSelesai($booking);
+
+        $this->assertSame(1, $customer->fresh()->loyalty_stamps);
+    }
+
+    public function test_admin_dapat_mengklaim_hadiah_di_cap_3(): void
+    {
+        [$customer] = $this->setupDasar();
+        $customer->update(['loyalty_stamps' => 3]);
+
+        $admin = User::create([
+            'name' => 'Admin',
+            'email' => 'admin-loyalty@test.com',
+            'password' => bcrypt('password'),
+        ]);
+        $admin->assignRole('admin');
+
+        $this->actingAs($admin)
+            ->post(route('admin.customers.loyalty.claim', $customer), ['milestone' => 3])
+            ->assertSessionHas('success');
+
+        $freshCustomer = $customer->fresh();
+        $this->assertSame(3, $freshCustomer->loyalty_stamps);
+        $this->assertSame([3], $freshCustomer->loyalty_claimed_milestones);
+    }
+
+    public function test_klaim_cap_8_memulai_siklus_baru(): void
+    {
+        [$customer] = $this->setupDasar();
+        $customer->update([
+            'loyalty_stamps' => 8,
+            'loyalty_claimed_milestones' => [3, 6],
+        ]);
+
+        $admin = User::create([
+            'name' => 'Admin',
+            'email' => 'admin-loyalty-8@test.com',
+            'password' => bcrypt('password'),
+        ]);
+        $admin->assignRole('admin');
+
+        $this->actingAs($admin)
+            ->post(route('admin.customers.loyalty.claim', $customer), ['milestone' => 8])
+            ->assertSessionHas('success');
+
+        $freshCustomer = $customer->fresh();
+        $this->assertSame(0, $freshCustomer->loyalty_stamps);
+        $this->assertSame([], $freshCustomer->loyalty_claimed_milestones);
+    }
 }

@@ -38,6 +38,48 @@
     </div>
 </div>
 
+{{-- Kartu loyalitas 8 cap --}}
+@php
+    $loyaltyStamps = (int) ($customer->loyalty_stamps ?? 0);
+    $claimedMilestones = $customer->loyalty_claimed_milestones ?? [];
+@endphp
+<div class="card p-6 mb-6">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h2 class="text-sm font-semibold text-primary">Kartu Loyalitas 8 Cap</h2>
+            <p class="mt-1 text-xs text-warmgray-600">Cap bertambah otomatis saat reservasi ditandai selesai.</p>
+        </div>
+        <p class="text-sm font-bold text-accent">{{ $loyaltyStamps }} / 8 cap</p>
+    </div>
+    <div class="mt-5 grid grid-cols-4 gap-3 sm:grid-cols-8">
+        @for($stamp = 1; $stamp <= 8; $stamp++)
+            @php
+                $filled = $stamp <= $loyaltyStamps;
+                $milestone = in_array($stamp, [3, 6, 8], true);
+                $claimed = in_array($stamp, $claimedMilestones, true);
+            @endphp
+            <div class="text-center">
+                <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full border-2 {{ $filled ? 'border-accent bg-accent text-white' : 'border-warmgray-300 bg-white text-primary' }} {{ $claimed ? 'ring-2 ring-green-500 ring-offset-2' : '' }}">
+                    <span class="font-bold">{{ $stamp }}</span>
+                </div>
+                @if($milestone)
+                    @if($claimed)
+                        <p class="mt-2 text-[9px] font-bold text-green-700">Sudah klaim</p>
+                    @elseif($loyaltyStamps >= $stamp)
+                        <form method="POST" action="{{ route('admin.customers.loyalty.claim', $customer) }}" class="mt-2">
+                            @csrf
+                            <input type="hidden" name="milestone" value="{{ $stamp }}">
+                            <button type="submit" class="rounded-md bg-accent px-2 py-1 text-[9px] font-bold text-white hover:bg-accent-hover">Klaim</button>
+                        </form>
+                    @else
+                        <p class="mt-2 text-[9px] text-warmgray-500">{{ $stamp === 3 ? 'Only 10K' : ($stamp === 6 ? 'Gratis cuci' : 'Gratis pangkas') }}</p>
+                    @endif
+                @endif
+            </div>
+        @endfor
+    </div>
+</div>
+
 {{-- Riwayat reservasi --}}
 <div class="card p-5">
     <h2 class="text-sm font-semibold text-primary mb-4">Riwayat Reservasi ({{ $customer->bookings->count() }})</h2>

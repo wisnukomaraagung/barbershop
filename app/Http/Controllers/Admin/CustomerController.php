@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\LoyaltySetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class CustomerController extends Controller
@@ -65,5 +66,45 @@ class CustomerController extends Controller
 
         return redirect()->route('admin.customers.index')
             ->with('success', 'Aturan program loyalitas berhasil diperbarui.');
+    }
+
+    public function claimLoyaltyReward(Request $request, Customer $customer): RedirectResponse
+    {
+        $data = $request->validate([
+            'milestone' => ['required', 'integer', 'in:3,6,8'],
+        ]);
+
+        $milestone = (int) $data['milestone'];
+
+        try {
+            DB::transaction(function () use ($customer, $milestone) {
+                $lockedCustomer = Customer::lockForUpdate()->findOrFail($customer->id);
+                $stamps = (int) $lockedCustomer->loyalty_stamps;
+                $claimed = $lockedCustomer->loyalty_claimed_milestones ?? [];
+
+                if ($stamps < $milestone) {
+                    throw new \RuntimeException('Jumlah cap belum mencapai hadiah ini.');
+                }
+
+                if (in_array($milestone, $claimed, true)) {
+                    throw new \RuntimeException('Hadiah ini sudah diklaim.');
+                }
+
+                $claimed[] = $milestone;
+
+                if ($milestone === 8) {
+                    $lockedCustomer->loyalty_stamps = 0;
+                    $lockedCustomer->loyalty_claimed_milestones = [];
+                } else {
+                    $lockedCustomer->loyalty_claimed_milestones = array_values(array_unique($claimed));
+                }
+
+                $lockedCustomer->save();
+            });
+        } catch (\RuntimeException $exception) {
+            return back()->with('error', $exception->getMessage());
+        }
+
+        return back()->with('success', 'Hadiah loyalitas cap ke-'.$milestone.' berhasil diklaim.');
     }
 }

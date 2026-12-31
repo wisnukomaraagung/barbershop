@@ -4,13 +4,13 @@
     <meta charset="utf-8">
     <title>Laporan Keuangan</title>
     <style>
-        body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #1F1F1F; }
-        .header { text-align: center; margin-bottom: 20px; }
-        .header h1 { font-size: 16px; margin: 0; color: #2C3E50; }
+        body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #202020; }
+        .header { margin-bottom: 20px; border-bottom: 3px solid #C9A227; padding-bottom: 12px; }
+        .header h1 { font-size: 16px; margin: 0; color: #111111; }
         .header p { margin: 2px 0; font-size: 11px; color: #6B6B6B; }
-        .periode { background: #F7F7F5; border: 1px solid #E0E0DC; border-radius: 6px; padding: 8px 12px; margin-bottom: 14px; font-size: 11px; }
+        .periode { background: #F7F5EF; border: 1px solid #D8C98A; border-radius: 6px; padding: 8px 12px; margin-bottom: 14px; font-size: 11px; }
         table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
-        th { background: #2C3E50; color: #fff; padding: 6px 8px; text-align: left; font-size: 10px; }
+        th { background: #111111; color: #F5C843; padding: 6px 8px; text-align: left; font-size: 10px; }
         td { padding: 5px 8px; border-bottom: 1px solid #E0E0DC; font-size: 10.5px; }
         .right { text-align: right; }
         .masuk { color: #1a7a3c; }
@@ -18,15 +18,28 @@
         .totals { width: 55%; margin-left: auto; }
         .totals td { border: none; padding: 4px 8px; font-size: 12px; }
         .totals .label { color: #6B6B6B; }
-        .grand td { border-top: 2px solid #2C3E50; font-weight: bold; font-size: 13px; padding-top: 6px; }
+        .grand td { border-top: 2px solid #C9A227; font-weight: bold; font-size: 13px; padding-top: 6px; }
         .footer { margin-top: 24px; font-size: 9.5px; color: #6B6B6B; text-align: center; border-top: 1px solid #E0E0DC; padding-top: 8px; }
     </style>
 </head>
 <body>
     <div class="header">
-        <h1>LAPORAN KEUANGAN</h1>
-        <h2 style="font-size:13px;margin:4px 0;color:#2C3E50;">{{ config('barbershop.nama') }}</h2>
-        <p>{{ config('barbershop.alamat') }}</p>
+        @php
+            $logoPath = public_path('images/edo-paras-logo.png');
+            $logoBase64 = is_file($logoPath) ? 'data:image/png;base64,'.base64_encode(file_get_contents($logoPath)) : null;
+        @endphp
+        <table style="width:100%;margin-bottom:0;">
+            <tr>
+                @if($logoBase64)
+                    <td style="width:90px;border:none;padding:0;"><img src="{{ $logoBase64 }}" style="width:80px;height:auto;"></td>
+                @endif
+                <td style="border:none;padding:0;">
+                    <h1>LAPORAN KEUANGAN</h1>
+                    <h2 style="font-size:13px;margin:4px 0;color:#111111;">{{ config('barbershop.nama') }}</h2>
+                    <p>{{ config('barbershop.alamat') }}</p>
+                </td>
+            </tr>
+        </table>
     </div>
 
     <div class="periode">

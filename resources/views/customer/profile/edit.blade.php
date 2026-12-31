@@ -7,14 +7,39 @@
         <p class="text-sm text-warmgray-600 mb-8">Kelola data akun dan informasi pribadi Anda.</p>
 
         {{-- Statistik loyalitas --}}
-        <div class="card p-5 mb-8 flex flex-col sm:flex-row sm:items-center gap-4">
-            <div class="flex-1">
-                <p class="text-sm font-semibold text-primary mb-1">Total Kunjungan Selesai</p>
-                <p class="text-3xl font-bold text-accent">{{ $customer->total_kunjungan }}</p>
+        @php
+            $loyaltyStamps = (int) ($customer->loyalty_stamps ?? 0);
+            $claimedMilestones = $customer->loyalty_claimed_milestones ?? [];
+        @endphp
+        <div class="card p-5 mb-8">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <p class="text-sm font-semibold text-primary">Kartu Loyalitas Edo Paras</p>
+                    <p class="mt-1 text-xs text-warmgray-600">Setiap selesai cukur, minta 1 cap ke kapster.</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-[10px] uppercase tracking-wider text-warmgray-500">Total Cukur</p>
+                    <p class="text-2xl font-bold text-accent">{{ $customer->total_kunjungan }}</p>
+                </div>
             </div>
-            <div class="flex-1 border-t sm:border-t-0 sm:border-l border-warmgray-200 sm:pl-6 pt-3 sm:pt-0">
-                <p class="text-sm font-semibold text-primary mb-1">Progres Diskon Berikutnya</p>
-                <p class="text-sm text-warmgray-600">{{ $customer->progres_kunjungan }} kunjungan tercatat berjalan</p>
+            <div class="mt-5 grid grid-cols-4 gap-2 sm:gap-3">
+                @for($stamp = 1; $stamp <= 8; $stamp++)
+                    @php
+                        $filled = $stamp <= $loyaltyStamps;
+                        $reward = in_array($stamp, [3, 6, 8], true);
+                        $claimed = in_array($stamp, $claimedMilestones, true);
+                    @endphp
+                    <div class="text-center">
+                        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full border-2 {{ $filled ? 'border-accent bg-accent text-white' : 'border-warmgray-300 bg-white text-primary' }} {{ $claimed ? 'ring-2 ring-green-500 ring-offset-2' : '' }}">
+                            <span class="text-lg font-bold">{{ $stamp }}</span>
+                        </div>
+                        @if($reward)
+                            <p class="mt-1 text-[9px] font-semibold {{ $claimed ? 'text-green-700' : 'text-accent' }}">
+                                {{ $stamp === 3 ? 'Only 10K' : ($stamp === 6 ? 'Gratis cuci' : 'Gratis pangkas') }}
+                            </p>
+                        @endif
+                    </div>
+                @endfor
             </div>
         </div>
 

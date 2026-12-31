@@ -20,9 +20,9 @@ return [
     'whatsapp' => env('BARBERSHOP_WHATSAPP', '62XXXXXXXXXX'),
 
     /*
-     * Ganti USERNAME dengan nama akun Instagram barbershop
+     * Username Instagram barbershop tanpa simbol @
      */
-    'instagram' => env('BARBERSHOP_INSTAGRAM', 'USERNAME'),
+    'instagram' => env('BARBERSHOP_INSTAGRAM', 'edpa.barber'),
 
     /*
      * URL embed Google Maps:
