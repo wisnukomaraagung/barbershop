@@ -12,13 +12,8 @@
             <h1 class="text-lg font-bold text-primary">{{ $customer->user->name }}</h1>
             <p class="text-sm text-warmgray-600">{{ $customer->user->email }} &middot; {{ $customer->no_hp ?? 'No. HP belum diisi' }}</p>
         </div>
-        @php $eligible = $customer->isEligibleDiskon(); @endphp
         <div class="flex-shrink-0">
-            @if($eligible)
-                <span class="badge-selesai text-xs">Eligible Diskon {{ $setting->persen_diskon }}%</span>
-            @else
-                <span class="badge-menunggu text-xs">Belum Eligible Diskon</span>
-            @endif
+            <span class="badge-selesai text-xs">Kartu 8 Cap</span>
         </div>
     </div>
 
@@ -28,12 +23,12 @@
             <p class="text-xl font-bold text-primary mt-0.5">{{ $customer->total_kunjungan }}</p>
         </div>
         <div>
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-warmgray-500">Progres Menuju Diskon</p>
-            <p class="text-xl font-bold text-primary mt-0.5">{{ $customer->progres_kunjungan }} <span class="text-sm text-warmgray-500">/ {{ $setting->kelipatan_kunjungan }}</span></p>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-warmgray-500">Cap Loyalitas</p>
+            <p class="text-xl font-bold text-primary mt-0.5">{{ $customer->loyalty_stamps ?? 0 }} <span class="text-sm text-warmgray-500">/ 8</span></p>
         </div>
         <div>
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-warmgray-500">Aturan Loyalitas</p>
-            <p class="text-sm text-warmgray-700 mt-1.5">Diskon {{ $setting->persen_diskon }}% setiap {{ $setting->kelipatan_kunjungan }} kunjungan</p>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-warmgray-500">Hadiah Kartu</p>
+            <p class="text-sm text-warmgray-700 mt-1.5">Cap 3, 6, dan 8</p>
         </div>
     </div>
 </div>

@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\LoyaltySetting;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -32,13 +31,7 @@ class DatabaseSeeder extends Seeder
         );
         $admin->syncRoles([$roleAdmin]);
 
-        // ── 3. LOYALTY SETTINGS DEFAULT ───────────────────────────────────────
-        LoyaltySetting::firstOrCreate([], [
-            'kelipatan_kunjungan' => 5,
-            'persen_diskon' => 20,
-        ]);
-
-        // ── 4. KATALOG LAYANAN DAN KAPSTER ──────────────────────────────────
+        // ── 3. KATALOG LAYANAN DAN KAPSTER ──────────────────────────────────
         $this->call(BarbershopCatalogSeeder::class);
     }
 }

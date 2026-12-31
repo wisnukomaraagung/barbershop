@@ -31,12 +31,12 @@
 
                 <div class="pt-4 grid grid-cols-3 gap-4 border-t border-white/20">
                     <div>
-                        <p class="text-2xl font-bold text-accent">{{ $loyaltiSetting->persen_diskon }}%</p>
-                        <p class="text-xs text-white/60">Diskon Loyalitas</p>
+                        <p class="text-2xl font-bold text-accent">8</p>
+                        <p class="text-xs text-white/60">Cap Loyalitas</p>
                     </div>
                     <div>
-                        <p class="text-2xl font-bold text-accent">{{ $loyaltiSetting->kelipatan_kunjungan }}x</p>
-                        <p class="text-xs text-white/60">Kunjungan = Diskon</p>
+                        <p class="text-2xl font-bold text-accent">3, 6, 8</p>
+                        <p class="text-xs text-white/60">Kapan Klaim Hadiah</p>
                     </div>
                     <div>
                         <p class="text-2xl font-bold text-accent">100%</p>
@@ -95,10 +95,10 @@
         <div class="flex flex-col lg:flex-row items-center justify-between gap-6">
             <div class="space-y-2 text-center lg:text-left">
                 <h3 class="text-xl sm:text-2xl font-bold">
-                    Diskon <span class="text-accent">{{ $loyaltiSetting->persen_diskon }}%</span> Otomatis Setiap {{ $loyaltiSetting->kelipatan_kunjungan }}x Kunjungan!
+                    Kumpulkan 8 Cap, Tukarkan 3 Hadiah!
                 </h3>
                 <p class="text-white/70 text-sm max-w-lg">
-                    Daftar akun sekarang dan setiap kunjungan akan dihitung otomatis. Pada kunjungan ke-{{ $loyaltiSetting->kelipatan_kunjungan }}, diskon langsung diterapkan ke harga booking Anda.
+                    Cap ke-3 dapat Only 10K, cap ke-6 dapat gratis cuci, dan cap ke-8 dapat gratis pangkas.
                 </p>
             </div>
             <div class="flex-shrink-0">

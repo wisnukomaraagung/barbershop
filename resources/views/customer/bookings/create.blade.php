@@ -28,17 +28,6 @@
             </div>
         </div>
 
-        {{-- Info loyalitas --}}
-        @if($statusLoyalitas['eligible'])
-            <div class="mb-6 p-4 rounded-xl bg-green-50 border border-green-200 flex items-center gap-3">
-                <span class="text-xl">🎉</span>
-                <p class="text-sm text-green-800">
-                    <strong>Anda berhak diskon {{ $statusLoyalitas['persen_diskon'] }}%!</strong>
-                    Diskon akan otomatis diterapkan pada booking ini.
-                </p>
-            </div>
-        @endif
-
         {{-- Error --}}
         @if($errors->any())
             <div class="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm">
@@ -148,26 +137,11 @@
                     <div class="flex justify-between text-sm"><span class="text-warmgray-600">Kapster</span><span class="font-medium text-primary" x-text="kapster_nama"></span></div>
                     <div class="flex justify-between text-sm"><span class="text-warmgray-600">Tanggal</span><span class="font-medium text-primary" x-text="tanggal"></span></div>
                     <div class="flex justify-between text-sm"><span class="text-warmgray-600">Jam</span><span class="font-medium text-primary" x-text="jam_mulai"></span></div>
+                    <div class="flex justify-between text-base font-bold pt-2 border-t border-warmgray-100">
+                        <span class="text-primary">Total Harga</span>
+                        <span class="text-accent" x-text="formatRp(harga_awal)"></span>
+                    </div>
 
-                    @if($statusLoyalitas['eligible'])
-                        <div class="flex justify-between text-sm">
-                            <span class="text-warmgray-600">Harga Normal</span>
-                            <span class="text-warmgray-400 line-through" x-text="formatRp(harga_awal)"></span>
-                        </div>
-                        <div class="flex justify-between text-sm">
-                            <span class="text-green-700 font-medium">Diskon {{ $statusLoyalitas['persen_diskon'] }}%</span>
-                            <span class="text-green-700 font-medium">- <span x-text="formatRp(Math.round(harga_awal * {{ $statusLoyalitas['persen_diskon'] }} / 100))"></span></span>
-                        </div>
-                        <div class="flex justify-between text-base font-bold pt-2 border-t border-warmgray-100">
-                            <span class="text-primary">Harga Akhir</span>
-                            <span class="text-accent" x-text="formatRp(harga_awal - Math.round(harga_awal * {{ $statusLoyalitas['persen_diskon'] }} / 100))"></span>
-                        </div>
-                    @else
-                        <div class="flex justify-between text-base font-bold pt-2 border-t border-warmgray-100">
-                            <span class="text-primary">Total Harga</span>
-                            <span class="text-accent" x-text="formatRp(harga_awal)"></span>
-                        </div>
-                    @endif
                 </div>
             </div>
         </div>

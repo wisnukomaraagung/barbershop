@@ -73,7 +73,6 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     // Kelola Pelanggan & Loyalitas
     Route::get('/pelanggan', [AdminCustomerController::class, 'index'])->name('customers.index');
     Route::get('/pelanggan/{customer}', [AdminCustomerController::class, 'show'])->name('customers.show');
-    Route::post('/pelanggan/loyalitas', [AdminCustomerController::class, 'updateLoyaltySettings'])->name('customers.loyalty');
     Route::post('/pelanggan/{customer}/loyalitas/klaim', [AdminCustomerController::class, 'claimLoyaltyReward'])->name('customers.loyalty.claim');
 
     // Profil Admin

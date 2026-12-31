@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Keuangan;
-use App\Models\LoyaltySetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -13,8 +12,6 @@ class LabaBersihTest extends TestCase
 
     public function test_laba_bersih_sama_dengan_pemasukan_dikurangi_pengeluaran(): void
     {
-        LoyaltySetting::create(['kelipatan_kunjungan' => 5, 'persen_diskon' => 20]);
-
         // 2 pemasukan + 1 pengeluaran
         Keuangan::create([
             'tanggal' => now()->toDateString(),

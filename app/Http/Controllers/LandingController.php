@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Kapster;
 use App\Models\Layanan;
-use App\Models\LoyaltySetting;
 use Illuminate\View\View;
 
 class LandingController extends Controller
@@ -13,12 +12,10 @@ class LandingController extends Controller
     {
         $layanans = Layanan::where('aktif', true)->take(6)->get();
         $kapsters = Kapster::where('aktif', true)->take(4)->get();
-        $loyaltiSetting = LoyaltySetting::getSetting();
-
         // Ambil foto galeri dari public/images/galeri
         $galeri = $this->ambilFotoGaleri();
 
-        return view('landing.index', compact('layanans', 'kapsters', 'loyaltiSetting', 'galeri'));
+        return view('landing.index', compact('layanans', 'kapsters', 'galeri'));
     }
 
     public function layanans(): View

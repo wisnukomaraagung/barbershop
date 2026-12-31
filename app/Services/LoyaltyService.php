@@ -3,15 +3,9 @@
 namespace App\Services;
 
 use App\Models\Customer;
-use App\Models\LoyaltySetting;
 
 class LoyaltyService
 {
-    public function getSetting(): LoyaltySetting
-    {
-        return LoyaltySetting::getSetting();
-    }
-
     /**
      * Hitung diskon untuk customer yang akan membooking.
      * Mengembalikan array dengan info harga.
@@ -20,21 +14,6 @@ class LoyaltyService
      */
     public function hitungDiskon(Customer $customer, int $hargaAwal): array
     {
-        $setting = $this->getSetting();
-
-        if ($customer->isEligibleDiskon()) {
-            $persen = $setting->persen_diskon;
-            $nominal = (int) round($hargaAwal * $persen / 100);
-            $hargaAkhir = max(0, $hargaAwal - $nominal);
-
-            return [
-                'pakai_diskon' => true,
-                'diskon_persen' => $persen,
-                'diskon_nominal' => $nominal,
-                'harga_akhir' => $hargaAkhir,
-            ];
-        }
-
         return [
             'pakai_diskon' => false,
             'diskon_persen' => 0,
@@ -46,21 +25,13 @@ class LoyaltyService
     /**
      * Proses loyalitas setelah reservasi ditandai Selesai.
      *
-     * Spesifikasi:
-     * - total_kunjungan selalu +1
-     * - Jika TIDAK memakai diskon: progres_kunjungan +1
-     * - Jika memakai diskon: progres_kunjungan direset ke 0
+     * Setiap kunjungan selesai menambah satu cap loyalitas.
      */
     public function prosesSelesai(Customer $customer, bool $pakaiDiskon): void
     {
         $customer->total_kunjungan += 1;
         $customer->loyalty_stamps = min(8, (int) $customer->loyalty_stamps + 1);
-
-        if ($pakaiDiskon) {
-            $customer->progres_kunjungan = 0;
-        } else {
-            $customer->progres_kunjungan += 1;
-        }
+        $customer->progres_kunjungan = 0;
 
         $customer->save();
     }
@@ -70,18 +41,15 @@ class LoyaltyService
      */
     public function statusLoyalitas(Customer $customer): array
     {
-        $setting = $this->getSetting();
-        $kelipatan = max(1, $setting->kelipatan_kunjungan);
-        $progres = $customer->progres_kunjungan;
-        $eligible = $customer->isEligibleDiskon();
-
         return [
-            'eligible' => $eligible,
-            'progres_kunjungan' => $progres,
-            'kelipatan' => $kelipatan,
-            'persen_diskon' => $setting->persen_diskon,
+            'eligible' => false,
+            'loyalty_stamps' => (int) $customer->loyalty_stamps,
+            'loyalty_claimed_milestones' => $customer->loyalty_claimed_milestones ?? [],
+            'progres_kunjungan' => 0,
+            'kelipatan' => 8,
+            'persen_diskon' => 0,
             'total_kunjungan' => $customer->total_kunjungan,
-            'sisa_kunjungan' => $eligible ? 0 : ($kelipatan - $progres),
+            'sisa_kunjungan' => max(0, 8 - (int) $customer->loyalty_stamps),
         ];
     }
 }

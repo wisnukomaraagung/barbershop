@@ -16,37 +16,31 @@
 
         {{-- Kartu loyalitas --}}
         <div class="card p-5 mb-8">
-            <div class="flex flex-col sm:flex-row sm:items-center gap-4">
-                <div class="flex-1">
-                    <div class="flex items-center justify-between mb-1.5">
-                        <p class="text-sm font-semibold text-primary">Progres Menuju Diskon</p>
-                        <p class="text-xs font-medium text-warmgray-600">
-                            {{ $statusLoyalitas['progres_kunjungan'] }} dari {{ $statusLoyalitas['kelipatan'] }} kunjungan
-                        </p>
-                    </div>
-                    <div class="h-2.5 bg-warmgray-200 rounded-full overflow-hidden">
-                        @php
-                            $persen = min(100, (int) round($statusLoyalitas['progres_kunjungan'] / max(1, $statusLoyalitas['kelipatan']) * 100));
-                        @endphp
-                        <div class="h-full bg-accent rounded-full transition-all" style="width: {{ $persen }}%"></div>
-                    </div>
-                    <p class="text-xs text-warmgray-500 mt-1.5">
-                        Total kunjungan selesai: {{ $statusLoyalitas['total_kunjungan'] }} &middot;
-                        Diskon {{ $statusLoyalitas['persen_diskon'] }}% setiap {{ $statusLoyalitas['kelipatan'] }} kunjungan.
-                    </p>
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <p class="text-sm font-semibold text-primary">Kartu Loyalitas 8 Cap</p>
+                    <p class="mt-1 text-xs text-warmgray-600">Setiap selesai cukur, minta 1 cap ke kapster.</p>
                 </div>
-                <div class="flex-shrink-0">
-                    @if($statusLoyalitas['eligible'])
-                        <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-green-100 border border-green-300 text-green-800 text-xs font-bold">
-                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
-                            Anda berhak diskon {{ $statusLoyalitas['persen_diskon'] }}%
-                        </span>
-                    @else
-                        <span class="inline-block px-3 py-2 rounded-xl bg-warmgray-100 border border-warmgray-200 text-warmgray-600 text-xs font-semibold">
-                            Sisa {{ $statusLoyalitas['sisa_kunjungan'] }} kunjungan lagi
-                        </span>
-                    @endif
-                </div>
+                <p class="text-sm font-bold text-accent">{{ $statusLoyalitas['loyalty_stamps'] }} / 8 cap</p>
+            </div>
+            <div class="mt-5 grid grid-cols-4 gap-2 sm:gap-3">
+                @for($stamp = 1; $stamp <= 8; $stamp++)
+                    @php
+                        $filled = $stamp <= $statusLoyalitas['loyalty_stamps'];
+                        $reward = in_array($stamp, [3, 6, 8], true);
+                        $claimed = in_array($stamp, $statusLoyalitas['loyalty_claimed_milestones'], true);
+                    @endphp
+                    <div class="text-center">
+                        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full border-2 {{ $filled ? 'border-accent bg-accent text-white' : 'border-warmgray-300 bg-white text-primary' }} {{ $claimed ? 'ring-2 ring-green-500 ring-offset-2' : '' }}">
+                            <span class="text-lg font-bold">{{ $stamp }}</span>
+                        </div>
+                        @if($reward)
+                            <p class="mt-1 text-[9px] font-semibold {{ $claimed ? 'text-green-700' : 'text-accent' }}">
+                                {{ $stamp === 3 ? 'Only 10K' : ($stamp === 6 ? 'Gratis cuci' : 'Gratis pangkas') }}
+                            </p>
+                        @endif
+                    </div>
+                @endfor
             </div>
         </div>
 
