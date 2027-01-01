@@ -57,6 +57,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
     // Kelola Layanan
     Route::resource('layanans', AdminLayananController::class)->except(['show']);
+    Route::patch('/layanans/{layanan}/toggle', [AdminLayananController::class, 'toggleAktif'])->name('layanans.toggle');
 
     // Kelola Kapster & Jadwal
     Route::resource('kapsters', AdminKapsterController::class)->except(['show']);

@@ -61,6 +61,16 @@ class LayananController extends Controller
             ->with('success', 'Layanan berhasil diperbarui.');
     }
 
+    public function toggleAktif(Layanan $layanan): RedirectResponse
+    {
+        $layanan->update(['aktif' => ! $layanan->aktif]);
+
+        $label = $layanan->aktif ? 'diaktifkan' : 'dinonaktifkan';
+
+        return redirect()->route('admin.layanans.index')
+            ->with('success', "Layanan \"{$layanan->nama}\" berhasil {$label}.");
+    }
+
     public function destroy(Layanan $layanan): RedirectResponse
     {
         if ($layanan->bookings()->exists()) {

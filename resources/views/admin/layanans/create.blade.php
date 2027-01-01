@@ -41,7 +41,9 @@
 
     <label class="flex items-center gap-2 text-sm text-warmgray-700">
         <input type="hidden" name="aktif" value="0">
-        <input type="checkbox" name="aktif" value="1" {{ old('aktif', '1') ? 'checked' : '' }} class="rounded border-warmgray-300 text-primary focus:ring-primary">
+        <input type="checkbox" name="aktif" value="1"
+               {{ old('aktif', true) ? 'checked' : '' }}
+               class="rounded border-warmgray-300 text-primary focus:ring-primary">
         Layanan aktif (tampil di halaman pelanggan)
     </label>
 

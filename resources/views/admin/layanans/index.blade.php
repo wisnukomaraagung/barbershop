@@ -1,5 +1,11 @@
 <x-admin-layout title="Kelola Layanan">
 
+@if(session('success'))
+    <div class="mb-4 p-3 rounded-xl bg-green-50 border border-green-200 text-green-800 text-sm font-medium">
+        {{ session('success') }}
+    </div>
+@endif
+
 <div class="flex items-center justify-between gap-3 mb-6">
     <p class="text-sm text-warmgray-600">{{ $layanans->total() }} layanan terdaftar</p>
     <a href="{{ route('admin.layanans.create') }}"
@@ -29,11 +35,18 @@
                         <td class="py-3 pr-3 font-bold text-accent whitespace-nowrap">{{ $layanan->harga_format }}</td>
                         <td class="py-3 pr-3 text-warmgray-700 whitespace-nowrap">{{ $layanan->durasi_menit }} mnt</td>
                         <td class="py-3 pr-3">
-                            @if($layanan->aktif)
-                                <span class="badge-selesai">Aktif</span>
-                            @else
-                                <span class="badge-dibatalkan">Non-Aktif</span>
-                            @endif
+                            <form method="POST" action="{{ route('admin.layanans.toggle', $layanan) }}" class="inline">
+                                @csrf @method('PATCH')
+                                <button type="submit"
+                                        title="{{ $layanan->aktif ? 'Klik untuk nonaktifkan' : 'Klik untuk aktifkan' }}"
+                                        class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors
+                                            {{ $layanan->aktif
+                                                ? 'bg-green-50 border border-green-200 text-green-700 hover:bg-red-50 hover:border-red-200 hover:text-red-600'
+                                                : 'bg-warmgray-100 border border-warmgray-200 text-warmgray-500 hover:bg-green-50 hover:border-green-200 hover:text-green-700' }}">
+                                    <span class="w-1.5 h-1.5 rounded-full {{ $layanan->aktif ? 'bg-green-500' : 'bg-warmgray-400' }}"></span>
+                                    {{ $layanan->aktif ? 'Aktif' : 'Non-Aktif' }}
+                                </button>
+                            </form>
                         </td>
                         <td class="py-3 text-right whitespace-nowrap">
                             <a href="{{ route('admin.layanans.edit', $layanan) }}"

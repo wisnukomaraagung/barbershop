@@ -58,9 +58,12 @@
 <form method="POST" action="{{ route('admin.keuangan.store') }}" class="card p-5 mb-6"
       x-data="{
           tipe: @json(old('tipe', 'pemasukan')),
-          kategoriPemasukan: @json(old('tipe', 'pemasukan') === 'pemasukan' ? old('kategori') : ''),
-          kategoriPengeluaran: @json(old('tipe') === 'pengeluaran' ? old('kategori') : '')
-      }">
+          kategori: @json(old('kategori', '')),
+          kategoriPemasukanList: @json($kategoriPemasukan),
+          kategoriPengeluaranList: @json($kategoriPengeluaran),
+          get currentList() { return this.tipe === 'pengeluaran' ? this.kategoriPengeluaranList : this.kategoriPemasukanList; }
+      }"
+      x-init="$watch('tipe', () => { kategori = '' })">
     @csrf
     <h2 class="text-sm font-semibold text-primary mb-4">Tambah Transaksi Manual</h2>
 
@@ -82,28 +85,14 @@
         </div>
         <div>
             <label class="block text-xs font-semibold text-warmgray-500 mb-1">Kategori</label>
-            <select x-model="kategoriPemasukan"
-                    x-bind:name="tipe === 'pemasukan' ? 'kategori' : null"
-                    x-bind:required="tipe === 'pemasukan'"
-                    x-bind:disabled="tipe !== 'pemasukan'"
-                    x-show="tipe === 'pemasukan'"
+            <select name="kategori"
+                    x-model="kategori"
+                    required
                     class="w-full rounded-lg border-warmgray-200 bg-warmgray-50 text-sm">
-                <option value="" disabled>Pilih kategori</option>
-                @foreach($kategoriPemasukan as $item)
-                    <option value="{{ $item }}">{{ $item }}</option>
-                @endforeach
-            </select>
-            <select x-model="kategoriPengeluaran"
-                    x-bind:name="tipe === 'pengeluaran' ? 'kategori' : null"
-                    x-bind:required="tipe === 'pengeluaran'"
-                    x-bind:disabled="tipe !== 'pengeluaran'"
-                    x-show="tipe === 'pengeluaran'"
-                    class="w-full rounded-lg border-warmgray-200 bg-warmgray-50 text-sm"
-                    style="display: none;">
-                <option value="" disabled>Pilih kategori</option>
-                @foreach($kategoriPengeluaran as $item)
-                    <option value="{{ $item }}">{{ $item }}</option>
-                @endforeach
+                <option value="" disabled selected>Pilih kategori</option>
+                <template x-for="item in currentList" :key="item">
+                    <option :value="item" x-text="item"></option>
+                </template>
             </select>
         </div>
         <div class="lg:col-span-2">
