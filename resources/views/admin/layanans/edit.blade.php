@@ -43,7 +43,7 @@
         <input type="hidden" name="aktif" value="0">
         <input type="checkbox" name="aktif" value="1"
                {{ (old('aktif') !== null ? old('aktif') : $layanan->aktif) ? 'checked' : '' }}
-               class="rounded border-warmgray-300 text-primary focus:ring-primary">
+               class="rounded border-warmgray-300 accent-[#D4AF6A] w-4 h-4">
         Layanan aktif (tampil di halaman pelanggan)
     </label>
 

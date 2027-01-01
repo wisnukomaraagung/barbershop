@@ -112,8 +112,8 @@
                     {
                         label: 'Pengeluaran',
                         data: data.map(d => d.pengeluaran),
-                        backgroundColor: '#B99550',
-                        hoverBackgroundColor: '#CDAE70',
+                        backgroundColor: '#E05A5A',
+                        hoverBackgroundColor: '#F07B7B',
                         borderRadius: 6,
                         borderSkipped: false,
                         maxBarThickness: 44,

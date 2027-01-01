@@ -102,3 +102,5 @@ input[type='checkbox'],
 input[type='radio'] {
     accent-color: #D4AF6A;
 }
+
+[x-cloak] { display: none !important; }

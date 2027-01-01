@@ -27,7 +27,7 @@
                             <div class="flex items-center gap-3">
                                 <div class="w-9 h-9 rounded-full bg-primary/10 text-primary font-bold text-sm flex items-center justify-center flex-shrink-0 overflow-hidden">
                                     @if($kapster->foto)
-                                        <img src="{{ asset('storage/'.$kapster->foto) }}" alt="{{ $kapster->nama }}" class="w-full h-full object-cover">
+                                        <img src="{{ $kapster->foto }}" alt="{{ $kapster->nama }}" class="w-full h-full object-cover">
                                     @else
                                         {{ substr($kapster->nama, 0, 1) }}
                                     @endif

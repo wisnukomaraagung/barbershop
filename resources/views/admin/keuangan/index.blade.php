@@ -59,9 +59,7 @@
       x-data="{
           tipe: @json(old('tipe', 'pemasukan')),
           kategori: @json(old('kategori', '')),
-          kategoriPemasukanList: @json($kategoriPemasukan),
-          kategoriPengeluaranList: @json($kategoriPengeluaran),
-          get currentList() { return this.tipe === 'pengeluaran' ? this.kategoriPengeluaranList : this.kategoriPemasukanList; }
+          get isPemasukan() { return this.tipe === 'pemasukan'; }
       }"
       x-init="$watch('tipe', () => { kategori = '' })">
     @csrf
@@ -85,14 +83,23 @@
         </div>
         <div>
             <label class="block text-xs font-semibold text-warmgray-500 mb-1">Kategori</label>
-            <select name="kategori"
-                    x-model="kategori"
-                    required
+
+            {{-- Select pemasukan --}}
+            <select name="kategori" x-model="kategori" x-show="isPemasukan" x-cloak required
                     class="w-full rounded-lg border-warmgray-200 bg-warmgray-50 text-sm">
-                <option value="" disabled selected>Pilih kategori</option>
-                <template x-for="item in currentList" :key="item">
-                    <option :value="item" x-text="item"></option>
-                </template>
+                <option value="" disabled>Pilih kategori</option>
+                @foreach($kategoriPemasukan as $item)
+                    <option value="{{ $item }}" {{ old('kategori') === $item ? 'selected' : '' }}>{{ $item }}</option>
+                @endforeach
+            </select>
+
+            {{-- Select pengeluaran --}}
+            <select name="kategori" x-model="kategori" x-show="!isPemasukan" x-cloak required
+                    class="w-full rounded-lg border-warmgray-200 bg-warmgray-50 text-sm">
+                <option value="" disabled>Pilih kategori</option>
+                @foreach($kategoriPengeluaran as $item)
+                    <option value="{{ $item }}" {{ old('kategori') === $item ? 'selected' : '' }}>{{ $item }}</option>
+                @endforeach
             </select>
         </div>
         <div class="lg:col-span-2">

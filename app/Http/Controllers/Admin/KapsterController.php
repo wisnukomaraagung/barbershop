@@ -8,7 +8,6 @@ use App\Models\Kapster;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Validator as ValidationValidator;
 use Illuminate\View\View;
@@ -42,7 +41,10 @@ class KapsterController extends Controller
         $data['aktif'] = $request->boolean('aktif');
 
         if ($request->hasFile('foto')) {
-            $data['foto'] = $request->file('foto')->store('kapsters', 'public');
+            $file = $request->file('foto');
+            $mime = $file->getMimeType();
+            $base64 = base64_encode(file_get_contents($file->getRealPath()));
+            $data['foto'] = "data:{$mime};base64,{$base64}";
         }
 
         $kapster = Kapster::create($data);
@@ -79,10 +81,10 @@ class KapsterController extends Controller
         $data['aktif'] = $request->boolean('aktif');
 
         if ($request->hasFile('foto')) {
-            if ($kapster->foto && Storage::disk('public')->exists($kapster->foto)) {
-                Storage::disk('public')->delete($kapster->foto);
-            }
-            $data['foto'] = $request->file('foto')->store('kapsters', 'public');
+            $file = $request->file('foto');
+            $mime = $file->getMimeType();
+            $base64 = base64_encode(file_get_contents($file->getRealPath()));
+            $data['foto'] = "data:{$mime};base64,{$base64}";
         }
 
         $kapster->update($data);
@@ -98,10 +100,6 @@ class KapsterController extends Controller
 
             return redirect()->route('admin.kapsters.index')
                 ->with('success', 'Kapster memiliki riwayat booking; status diubah menjadi Non-Aktif.');
-        }
-
-        if ($kapster->foto && Storage::disk('public')->exists($kapster->foto)) {
-            Storage::disk('public')->delete($kapster->foto);
         }
 
         $kapster->delete();

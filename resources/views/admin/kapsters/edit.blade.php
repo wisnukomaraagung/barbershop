@@ -17,7 +17,7 @@
     <div class="flex items-center gap-4">
         <div class="w-14 h-14 rounded-full bg-primary/10 text-primary font-bold text-lg flex items-center justify-center overflow-hidden flex-shrink-0">
             @if($kapster->foto)
-                <img src="{{ asset('storage/'.$kapster->foto) }}" alt="{{ $kapster->nama }}" class="w-full h-full object-cover">
+                <img src="{{ $kapster->foto }}" alt="{{ $kapster->nama }}" class="w-full h-full object-cover">
             @else
                 {{ substr($kapster->nama, 0, 1) }}
             @endif
@@ -46,7 +46,7 @@
     <label class="flex items-center gap-2 text-sm text-warmgray-700">
         <input type="hidden" name="aktif" value="0">
         <input type="checkbox" name="aktif" value="1" {{ old('aktif', $kapster->aktif) ? 'checked' : '' }}
-               class="rounded border-warmgray-300 text-primary focus:ring-primary">
+               class="rounded border-warmgray-300 accent-[#D4AF6A] w-4 h-4">
         Kapster aktif (bisa dipilih saat booking)
     </label>
 

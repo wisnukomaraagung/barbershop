@@ -5,7 +5,7 @@
 <div class="mb-4 flex items-center gap-3">
     <div class="w-10 h-10 rounded-full bg-primary/10 text-primary font-bold flex items-center justify-center overflow-hidden flex-shrink-0">
         @if($kapster->foto)
-            <img src="{{ asset('storage/'.$kapster->foto) }}" alt="{{ $kapster->nama }}" class="w-full h-full object-cover">
+            <img src="{{ $kapster->foto }}" alt="{{ $kapster->nama }}" class="w-full h-full object-cover">
         @else
             {{ substr($kapster->nama, 0, 1) }}
         @endif
@@ -38,7 +38,7 @@
                 <label class="flex items-center gap-2 text-xs font-medium text-warmgray-700 whitespace-nowrap">
                     <input type="hidden" name="jadwal[{{ $jadwal->id }}][aktif]" value="0">
                     <input type="checkbox" name="jadwal[{{ $jadwal->id }}][aktif]" value="1" {{ $jadwal->aktif ? 'checked' : '' }}
-                           class="rounded border-warmgray-300 text-green-600 focus:ring-green-500">
+                           class="rounded border-warmgray-300 accent-[#D4AF6A] w-4 h-4">
                     {{ $jadwal->aktif ? 'Aktif' : 'Libur' }}
                 </label>
             </div>
