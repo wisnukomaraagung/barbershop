@@ -68,13 +68,17 @@ class KeuanganController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $kategoriValid = $request->input('tipe') === 'pengeluaran'
+            ? $this->kategoriPengeluaran
+            : $this->kategoriPemasukan;
+
         $data = $request->validate([
             'tipe' => ['required', 'in:pemasukan,pengeluaran'],
             'kategori' => [
                 'required',
                 'string',
                 'max:100',
-                Rule::in(array_merge($this->kategoriPemasukan, $this->kategoriPengeluaran)),
+                Rule::in($kategoriValid),
             ],
             'keterangan' => ['nullable', 'string', 'max:500'],
             'jumlah' => ['required', 'integer', 'min:1'],

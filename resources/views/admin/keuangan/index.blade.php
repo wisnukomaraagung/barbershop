@@ -59,9 +59,29 @@
       x-data="{
           tipe: @json(old('tipe', 'pemasukan')),
           kategori: @json(old('kategori')),
-          pemasukan: @json($kategoriPemasukan),
-          pengeluaran: @json($kategoriPengeluaran)
-      }">
+          syncKategori() {
+              const select = this.$refs.kategori;
+              let kategoriTersedia = false;
+
+              Array.from(select.options).forEach((option) => {
+                  if (!option.dataset.tipe) return;
+
+                  const visible = option.dataset.tipe === this.tipe;
+                  option.hidden = !visible;
+                  option.disabled = !visible;
+
+                  if (visible && option.value === this.kategori) {
+                      kategoriTersedia = true;
+                  }
+              });
+
+              if (!kategoriTersedia) {
+                  this.kategori = '';
+                  select.value = '';
+              }
+          }
+      }"
+      x-init="$nextTick(() => syncKategori())">
     @csrf
     <h2 class="text-sm font-semibold text-primary mb-4">Tambah Transaksi Manual</h2>
 
@@ -76,21 +96,22 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 sm:items-end">
         <div>
             <label class="block text-xs font-semibold text-warmgray-500 mb-1">Tipe</label>
-            <select name="tipe" x-model="tipe" class="w-full rounded-lg border-warmgray-200 bg-warmgray-50 text-sm" required>
+            <select name="tipe" x-model="tipe" @change="syncKategori()" class="w-full rounded-lg border-warmgray-200 bg-warmgray-50 text-sm" required>
                 <option value="pemasukan">Pemasukan</option>
                 <option value="pengeluaran">Pengeluaran</option>
             </select>
         </div>
         <div>
             <label class="block text-xs font-semibold text-warmgray-500 mb-1">Kategori</label>
-            <select name="kategori" x-model="kategori"
-                    class="w-full rounded-lg border-warmgray-200 bg-warmgray-50 text-sm"
-                    x-effect="if (!((tipe === 'pemasukan' ? pemasukan : pengeluaran).includes(kategori))) kategori = ''"
-                    required>
+            <select name="kategori" x-ref="kategori" x-model="kategori"
+                    class="w-full rounded-lg border-warmgray-200 bg-warmgray-50 text-sm" required>
                 <option value="" disabled>Pilih kategori</option>
-                <template x-for="item in (tipe === 'pemasukan' ? pemasukan : pengeluaran)" :key="item">
-                    <option :value="item" x-text="item"></option>
-                </template>
+                @foreach($kategoriPemasukan as $item)
+                    <option value="{{ $item }}" data-tipe="pemasukan">{{ $item }}</option>
+                @endforeach
+                @foreach($kategoriPengeluaran as $item)
+                    <option value="{{ $item }}" data-tipe="pengeluaran">{{ $item }}</option>
+                @endforeach
             </select>
         </div>
         <div class="lg:col-span-2">

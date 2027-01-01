@@ -45,6 +45,30 @@ class BookingKeuanganTest extends TestCase
         ]);
     }
 
+    public function test_transaksi_manual_menolak_kategori_diluar_tipe(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin Keuangan',
+            'email' => 'admin-keuangan-invalid@test.com',
+            'password' => bcrypt('password'),
+        ]);
+        $admin->assignRole('admin');
+
+        $this->actingAs($admin)
+            ->from(route('admin.keuangan.index'))
+            ->post(route('admin.keuangan.store'), [
+                'tipe' => 'pemasukan',
+                'kategori' => 'Sewa Tempat',
+                'keterangan' => 'Kategori tidak sesuai',
+                'jumlah' => 100000,
+                'tanggal' => now()->toDateString(),
+            ])
+            ->assertRedirect(route('admin.keuangan.index'))
+            ->assertSessionHasErrors('kategori');
+
+        $this->assertSame(0, Keuangan::count());
+    }
+
     public function test_reservasi_selesai_membuat_pemasukan_tepat_satu_kali(): void
     {
         // Setup dasar
