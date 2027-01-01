@@ -10,6 +10,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -69,7 +70,12 @@ class KeuanganController extends Controller
     {
         $data = $request->validate([
             'tipe' => ['required', 'in:pemasukan,pengeluaran'],
-            'kategori' => ['required', 'string', 'max:100'],
+            'kategori' => [
+                'required',
+                'string',
+                'max:100',
+                Rule::in(array_merge($this->kategoriPemasukan, $this->kategoriPengeluaran)),
+            ],
             'keterangan' => ['nullable', 'string', 'max:500'],
             'jumlah' => ['required', 'integer', 'min:1'],
             'tanggal' => ['required', 'date'],

@@ -92,7 +92,7 @@
 ═══════════════════════════════════════════════════ --}}
 <section class="py-14 bg-primary text-white">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex flex-col lg:flex-row items-center justify-between gap-6">
+        <div class="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(420px,520px)]">
             <div class="space-y-2 text-center lg:text-left">
                 <h3 class="text-xl sm:text-2xl font-bold">
                     Kumpulkan 8 Cap, Tukarkan 3 Hadiah!
@@ -100,13 +100,12 @@
                 <p class="text-white/70 text-sm max-w-lg">
                     Cap ke-3 dapat Only 10K, cap ke-6 dapat gratis cuci, dan cap ke-8 dapat gratis pangkas.
                 </p>
-            </div>
-            <div class="flex-shrink-0">
                 <a href="{{ route('register') }}"
-                   class="px-6 py-3 rounded-xl bg-accent hover:bg-accent-hover text-white font-bold text-sm transition-colors whitespace-nowrap">
+                   class="mt-5 inline-flex px-6 py-3 rounded-xl bg-accent hover:bg-accent-hover text-white font-bold text-sm transition-colors whitespace-nowrap">
                     Daftar & Kumpulkan Poin
                 </a>
             </div>
+            <x-loyalty-card :stamps="0" :claimed-milestones="[]" />
         </div>
     </div>
 </section>

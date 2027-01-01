@@ -55,7 +55,13 @@
 </form>
 
 {{-- Form tambah transaksi manual --}}
-<form method="POST" action="{{ route('admin.keuangan.store') }}" class="card p-5 mb-6" x-data="{ tipe: @json(old('tipe', 'pemasukan')) }">
+<form method="POST" action="{{ route('admin.keuangan.store') }}" class="card p-5 mb-6"
+      x-data="{
+          tipe: @json(old('tipe', 'pemasukan')),
+          kategori: @json(old('kategori')),
+          pemasukan: @json($kategoriPemasukan),
+          pengeluaran: @json($kategoriPengeluaran)
+      }">
     @csrf
     <h2 class="text-sm font-semibold text-primary mb-4">Tambah Transaksi Manual</h2>
 
@@ -77,16 +83,13 @@
         </div>
         <div>
             <label class="block text-xs font-semibold text-warmgray-500 mb-1">Kategori</label>
-            <select name="kategori" class="w-full rounded-lg border-warmgray-200 bg-warmgray-50 text-sm" required>
-                <template x-if="tipe === 'pemasukan'">
-                    <optgroup label="Pemasukan">
-                        @foreach($kategoriPemasukan as $kat)<option value="{{ $kat }}">{{ $kat }}</option>@endforeach
-                    </optgroup>
-                </template>
-                <template x-if="tipe === 'pengeluaran'">
-                    <optgroup label="Pengeluaran">
-                        @foreach($kategoriPengeluaran as $kat)<option value="{{ $kat }}">{{ $kat }}</option>@endforeach
-                    </optgroup>
+            <select name="kategori" x-model="kategori"
+                    class="w-full rounded-lg border-warmgray-200 bg-warmgray-50 text-sm"
+                    x-effect="if (!((tipe === 'pemasukan' ? pemasukan : pengeluaran).includes(kategori))) kategori = ''"
+                    required>
+                <option value="" disabled>Pilih kategori</option>
+                <template x-for="item in (tipe === 'pemasukan' ? pemasukan : pengeluaran)" :key="item">
+                    <option :value="item" x-text="item"></option>
                 </template>
             </select>
         </div>

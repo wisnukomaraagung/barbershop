@@ -16,6 +16,35 @@ class BookingKeuanganTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_admin_dapat_menyimpan_transaksi_manual_dengan_kategori_yg_valid(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin Keuangan',
+            'email' => 'admin-keuangan@test.com',
+            'password' => bcrypt('password'),
+        ]);
+        $admin->assignRole('admin');
+
+        $this->actingAs($admin)
+            ->post(route('admin.keuangan.store'), [
+                'tipe' => 'pengeluaran',
+                'kategori' => 'Bahan & Produk',
+                'keterangan' => 'Beli shampoo',
+                'jumlah' => 150000,
+                'tanggal' => now()->toDateString(),
+            ])
+            ->assertRedirect(route('admin.keuangan.index'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('keuangans', [
+            'tipe' => 'pengeluaran',
+            'kategori' => 'Bahan & Produk',
+            'keterangan' => 'Beli shampoo',
+            'jumlah' => 150000,
+            'sumber' => 'manual',
+        ]);
+    }
+
     public function test_reservasi_selesai_membuat_pemasukan_tepat_satu_kali(): void
     {
         // Setup dasar

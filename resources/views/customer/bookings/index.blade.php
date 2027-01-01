@@ -15,33 +15,11 @@
         </div>
 
         {{-- Kartu loyalitas --}}
-        <div class="card p-5 mb-8">
-            <div class="flex items-start justify-between gap-4">
-                <div>
-                    <p class="text-sm font-semibold text-primary">Kartu Loyalitas 8 Cap</p>
-                    <p class="mt-1 text-xs text-warmgray-600">Setiap selesai cukur, minta 1 cap ke kapster.</p>
-                </div>
-                <p class="text-sm font-bold text-accent">{{ $statusLoyalitas['loyalty_stamps'] }} / 8 cap</p>
-            </div>
-            <div class="mt-5 grid grid-cols-4 gap-2 sm:gap-3">
-                @for($stamp = 1; $stamp <= 8; $stamp++)
-                    @php
-                        $filled = $stamp <= $statusLoyalitas['loyalty_stamps'];
-                        $reward = in_array($stamp, [3, 6, 8], true);
-                        $claimed = in_array($stamp, $statusLoyalitas['loyalty_claimed_milestones'], true);
-                    @endphp
-                    <div class="text-center">
-                        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full border-2 {{ $filled ? 'border-accent bg-accent text-white' : 'border-warmgray-300 bg-white text-primary' }} {{ $claimed ? 'ring-2 ring-green-500 ring-offset-2' : '' }}">
-                            <span class="text-lg font-bold">{{ $stamp }}</span>
-                        </div>
-                        @if($reward)
-                            <p class="mt-1 text-[9px] font-semibold {{ $claimed ? 'text-green-700' : 'text-accent' }}">
-                                {{ $stamp === 3 ? 'Only 10K' : ($stamp === 6 ? 'Gratis cuci' : 'Gratis pangkas') }}
-                            </p>
-                        @endif
-                    </div>
-                @endfor
-            </div>
+        <div class="mb-8">
+            <x-loyalty-card
+                :stamps="$statusLoyalitas['loyalty_stamps']"
+                :claimed-milestones="$statusLoyalitas['loyalty_claimed_milestones']"
+            />
         </div>
 
         {{-- Daftar booking --}}
